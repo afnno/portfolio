@@ -259,6 +259,7 @@ footer { text-align: center; padding: 2rem 1rem; color: var(--muted); font-size:
 .error-joke { color: var(--muted); max-width: 46ch; animation: fadeIn .8s ease both .2s; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .error-actions { display: flex; gap: .7rem; margin-top: .8rem; flex-wrap: wrap; justify-content: center; }
+.error-theme { position: fixed; top: 1rem; right: 1rem; z-index: 50; }
 /* ---------- tablet ---------- */
 @media (min-width: 640px) {
   .projects { grid-template-columns: 1fr 1fr; }
@@ -600,7 +601,7 @@ export function renderError(doc, status = 404, { preview = false } = {}) {
 ${head(doc, { preview })}
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-${navHtml(doc)}
+<button class="theme-btn error-theme" id="themeToggle" aria-label="Toggle light/dark mode">◐</button>
 <main>
   <section class="error-page">
     <div class="error-emoji" aria-hidden="true">${info.emoji}</div>
