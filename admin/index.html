@@ -198,6 +198,7 @@ iframe.preview { width: 100%; height: 260px; border: 1px solid var(--border); bo
     <button data-tab="appearance">Appearance</button>
     <button data-tab="sections">Sections</button>
     <button data-tab="code">Code</button>
+    <button data-tab="messages">Messages</button>
     <button data-tab="publish">Publish</button>
   </nav>
   <main id="main"></main>
@@ -324,8 +325,9 @@ async function uploadImage(file, path) {
 function renderTab() {
   const main = $("#main");
   $$("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === state.tab));
-  const views = { dashboard, content, projects, appearance, sections, code, publish };
+  const views = { dashboard, content, projects, appearance, sections, code, messages, publish };
   main.innerHTML = (views[state.tab] || dashboard)();
+  if (state.tab === "messages") loadMessages();
 }
 
 function dashboard() {
@@ -574,6 +576,41 @@ function code() {
   </div>`;
 }
 
+async function loadMessages() {
+  const el = $("#msgs");
+  if (!el) return;
+  try {
+    const res = await api("/api/messages");
+    const list = await res.json();
+    el.innerHTML = list.length ? list.map((m) => `
+      <div class="item-card">
+        <div class="row spread">
+          <strong>${esc(m.subject || "No subject")}</strong>
+          <span class="muted">${new Date(m.created_at).toLocaleString()}</span>
+        </div>
+        <div class="muted">${esc(m.name)} &lt;${esc(m.email)}&gt;</div>
+        <p style="white-space:pre-wrap">${esc(m.message)}</p>
+        <div class="row">
+          <a class="btn small" href="mailto:${esc(m.email)}">Reply</a>
+          <button class="danger small" data-action="del-msg" data-index="${m.id}">Delete</button>
+        </div>
+      </div>`).join("") : '<p class="muted">No messages yet.</p>';
+  } catch {
+    el.innerHTML = '<p class="muted">Could not load messages.</p>';
+  }
+}
+
+function messages() {
+  return `
+  <div class="panel">
+    <div class="row spread">
+      <h2>Messages</h2>
+      <button data-action="refresh-msgs">Refresh</button>
+    </div>
+    <div id="msgs" class="stack"><p class="muted">Loading...</p></div>
+  </div>`;
+}
+
 function publish() {
   return `
   <div class="panel">
@@ -677,6 +714,8 @@ $("#main").addEventListener("click", async (e) => {
     case "remove-exp": d.experience.splice(i, 1); renderTab(); break;
     case "add-post": d.blog.push({ id: "b" + Date.now(), title: "New post", date: new Date().toISOString().slice(0, 10), slug: "new-post", url: "", content: "" }); renderTab(); break;
     case "remove-post": d.blog.splice(i, 1); renderTab(); break;
+    case "refresh-msgs": loadMessages(); break;
+    case "del-msg": if (confirm("Delete this message?")) { await api("/api/messages/" + i, { method: "DELETE" }); loadMessages(); } break;
     case "preview-code": {
       const frame = $("#codePreview");
       frame.classList.remove("hidden");
