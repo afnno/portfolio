@@ -237,6 +237,28 @@ footer { text-align: center; padding: 2rem 1rem; color: var(--muted); font-size:
 /* ---------- reveal ---------- */
 .reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s cubic-bezier(.22,1,.36,1); }
 .reveal.in { opacity: 1; transform: none; }
+/* ---------- error page ---------- */
+.error-page {
+  min-height: 85vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; gap: .7rem; padding: 6rem 1rem 3rem;
+}
+.error-emoji { font-size: 4rem; animation: wobble 2.2s ease-in-out infinite; filter: drop-shadow(0 10px 24px var(--glow)); }
+@keyframes wobble {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  50% { transform: translateY(-16px) rotate(6deg); }
+}
+.error-code {
+  font-family: var(--heading); font-size: clamp(5rem, 24vw, 10rem); line-height: 1; letter-spacing: -.05em;
+  background: linear-gradient(120deg, var(--accent), var(--text), var(--accent));
+  background-size: 200% auto;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  animation: shine 4s linear infinite;
+}
+.error-title { font-size: 1.3rem; }
+.error-title::after { display: none; }
+.error-joke { color: var(--muted); max-width: 46ch; animation: fadeIn .8s ease both .2s; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.error-actions { display: flex; gap: .7rem; margin-top: .8rem; flex-wrap: wrap; justify-content: center; }
 /* ---------- tablet ---------- */
 @media (min-width: 640px) {
   .projects { grid-template-columns: 1fr 1fr; }
@@ -536,8 +558,7 @@ ${mainScript()}
 }
 
 // Single blog post page.
-export function renderPost(doc, post, { preview = false } = {}) {
-  const paragraphs = String(post.content || "").split(/\n\s*\n/).filter(Boolean);
+export function renderPost(doc, post, { preview = false } = {}) {  const paragraphs = String(post.content || "").split(/\n\s*\n/).filter(Boolean);
   return `<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 ${head(doc, { preview })}
@@ -552,6 +573,46 @@ ${navHtml(doc)}
   </div>
   <a class="back" href="/">← Back home</a>
 </article>
+<footer>© ${new Date().getFullYear()} ${esc(doc.hero.name)}</footer>
+${mainScript()}
+</body>
+</html>`;
+}
+
+// ---------- error pages ----------
+const ERROR_INFO = {
+  400: { title: "Bad Request", emoji: "🤨", jokes: ["The page didn't understand a word you said.", "That request was grammatically illegal."] },
+  401: { title: "Unauthorized", emoji: "🕵️", jokes: ["Who goes there? (Hint: not you, yet.)", "This page requires a secret handshake."] },
+  403: { title: "Forbidden", emoji: "🚫", jokes: ["Nice try. This page is in witness protection.", "You shall not pass. (It's in the FAQ.)"] },
+  404: { title: "Page Not Found", emoji: "🛸", jokes: ["This page went out for coffee. It said it'll be back. It lied.", "You took a wrong turn at Albuquerque.", "This link is a ghost - it goes through walls, not to pages.", "Page not found. Have you tried turning the internet off and on again?"] },
+  405: { title: "Method Not Allowed", emoji: "🙃", jokes: ["That method isn't allowed here. This page only speaks GET.", "POST, PUT, DELETE... this page is strictly a 'look, don't touch' museum."] },
+  413: { title: "Payload Too Large", emoji: "🐘", jokes: ["That's way too big. Even the page feels intimidated.", "The request was thicc. Try sending less."] },
+  429: { title: "Too Many Requests", emoji: "🐢", jokes: ["Whoa, slow down! Even the page needs a breather.", "You're faster than the speed limit of this server."] },
+  500: { title: "Server Error", emoji: "🤖", jokes: ["It's not you, it's us. The server tripped over a semicolon.", "A wild bug appeared. We're throwing Poké Balls at it."] },
+  503: { title: "Service Unavailable", emoji: "😴", jokes: ["The page is napping. Please try again after its coffee.", "Server is taking a personal day."] }
+};
+
+export function renderError(doc, status = 404, { preview = false } = {}) {
+  const info = ERROR_INFO[status] || ERROR_INFO[404];
+  const joke = info.jokes[Math.floor(Math.random() * info.jokes.length)];
+  return `<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+${head(doc, { preview })}
+<body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+${navHtml(doc)}
+<main>
+  <section class="error-page">
+    <div class="error-emoji" aria-hidden="true">${info.emoji}</div>
+    <h1 class="error-code">${status}</h1>
+    <h2 class="error-title">${info.title}</h2>
+    <p class="error-joke">${joke}</p>
+    <div class="error-actions">
+      <a class="cta" href="/">Take me home</a>
+      <a class="cta ghost" href="javascript:history.back()">Go back</a>
+    </div>
+  </section>
+</main>
 <footer>© ${new Date().getFullYear()} ${esc(doc.hero.name)}</footer>
 ${mainScript()}
 </body>

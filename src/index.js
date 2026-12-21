@@ -1,6 +1,6 @@
 // Portfolio Worker: public site + admin API on one deployment.
 import { DEFAULT_DOC, mergeDefaults } from "./defaults.js";
-import { renderPublic, renderPost } from "./public.js";
+import { renderPublic, renderPost, renderError } from "./public.js";
 import { getGithub } from "./github.js";
 import {
   checkPassword, createSessionCookie, clearSessionCookie, getSession, csrfFor, checkCsrf,
@@ -21,7 +21,8 @@ export default {
       return await route(request, env, url, isAdminHost);
     } catch (err) {
       console.error(err);
-      return json({ error: "Internal error" }, 500);
+      if (url.pathname.startsWith("/api/")) return json({ error: "Internal error" }, 500);
+      return errorResponse(env, 500);
     }
   }
 };
@@ -60,7 +61,7 @@ async function route(request, env, url, isAdminHost) {
         headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Frame-Options": "DENY" }
       });
     }
-    return new Response("Not found", { status: 404 });
+    return errorResponse(env, 404);
   }
 
   // ---------- public site ----------
@@ -70,6 +71,7 @@ async function route(request, env, url, isAdminHost) {
   if (path === "/sitemap.xml") {
     return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://afnano.com/</loc></url></urlset>`, { headers: { "Content-Type": "application/xml" } });
   }
+  if (path === "/" && method !== "GET") return errorResponse(env, 405);
   if ((path === "/" || path === "/index.html") && method === "GET") {
     let doc;
     const session = url.searchParams.get("preview") === "1" ? await getSession(request, env) : null;
@@ -87,7 +89,16 @@ async function route(request, env, url, isAdminHost) {
     return html(renderPost(doc, post));
   }
 
-  return new Response("Not found", { status: 404 });
+  return errorResponse(env, 404);
+}
+
+async function errorResponse(env, status) {
+  let doc;
+  try { doc = await readDoc(env, "published"); } catch { doc = mergeDefaults(DEFAULT_DOC); }
+  return new Response(renderError(doc, status), {
+    status,
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
+  });
 }
 
 async function api(request, env, url) {
