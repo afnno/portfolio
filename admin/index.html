@@ -419,6 +419,38 @@ function content() {
     </div>
   </div>
   <div class="panel">
+    <h2>Experience</h2>
+    <div class="stack">
+      ${(d.experience || []).map((x, i) => `
+        <div class="item-card">
+          <div class="row spread">
+            <strong>Entry ${i + 1}</strong>
+            <button class="danger small" data-action="remove-exp" data-index="${i}">Delete</button>
+          </div>
+          <div class="grid two">
+            <label>When<input type="text" data-path="experience.${i}.year" value="${esc(x.year)}"></label>
+            <label>Role<input type="text" data-path="experience.${i}.role" value="${esc(x.role)}"></label>
+          </div>
+          <label>Organization<input type="text" data-path="experience.${i}.org" value="${esc(x.org)}"></label>
+          <label>Description<textarea data-path="experience.${i}.text" rows="2">${esc(x.text)}</textarea></label>
+        </div>`).join("")}
+      <button data-action="add-exp">+ Add experience</button>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Blog posts</h2>
+    <div class="stack">
+      ${(d.blog || []).map((b, i) => `
+        <div class="row">
+          <input type="date" data-path="blog.${i}.date" value="${esc(b.date)}" style="max-width:150px">
+          <input type="text" placeholder="Title" data-path="blog.${i}.title" value="${esc(b.title)}">
+          <input type="url" placeholder="URL" data-path="blog.${i}.url" value="${esc(b.url)}">
+          <button class="danger small" data-action="remove-post" data-index="${i}">✕</button>
+        </div>`).join("")}
+      <button data-action="add-post">+ Add post</button>
+    </div>
+  </div>
+  <div class="panel">
     <h2>GitHub section</h2>
     <div class="row">
       <label class="switch"><input type="checkbox" data-path="github.show" ${d.github.show ? "checked" : ""}><span></span></label>
@@ -631,6 +663,10 @@ $("#main").addEventListener("click", async (e) => {
     }
     case "add-html": d.customHTML.push({ id: "h" + Date.now(), title: "", html: "<p>Hello</p>" }); renderTab(); break;
     case "remove-html": d.customHTML.splice(i, 1); renderTab(); break;
+    case "add-exp": d.experience.push({ year: "", role: "New role", org: "", text: "" }); renderTab(); break;
+    case "remove-exp": d.experience.splice(i, 1); renderTab(); break;
+    case "add-post": d.blog.push({ title: "New post", date: new Date().toISOString().slice(0, 10), url: "https://" }); renderTab(); break;
+    case "remove-post": d.blog.splice(i, 1); renderTab(); break;
     case "preview-code": {
       const frame = $("#codePreview");
       frame.classList.remove("hidden");

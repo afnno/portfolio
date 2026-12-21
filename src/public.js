@@ -11,28 +11,41 @@ function section(doc, id, github) {
   switch (id) {
     case "hero": return `
       <section class="hero" id="hero">
-        ${doc.hero.avatar ? `<img class="avatar" src="${esc(doc.hero.avatar)}" alt="${esc(doc.hero.name)}" loading="lazy">` : ""}
-        <h1>${esc(doc.hero.name)}</h1>
-        <p class="tagline">${esc(doc.hero.tagline)}</p>
-        <p class="subtitle">${esc(doc.hero.subtitle)}</p>
+        <div class="hero-inner reveal">
+          ${doc.hero.avatar ? `<img class="avatar" src="${esc(doc.hero.avatar)}" alt="${esc(doc.hero.name)}" loading="lazy">` : ""}
+          <p class="hello">Hi, I'm</p>
+          <h1>${esc(doc.hero.name)}</h1>
+          <p class="tagline">${esc(doc.hero.tagline)}</p>
+          <p class="subtitle">${esc(doc.hero.subtitle)}</p>
+          <div class="stats-row">
+            <div class="stat"><b data-count="${(doc.projects || []).length}">0</b><span>Projects</span></div>
+            <div class="stat"><b data-count="${(doc.skills || []).length}">0</b><span>Skills</span></div>
+            ${github ? `<div class="stat"><b data-count="${github.total || 0}">0</b><span>Contributions</span></div>` : ""}
+          </div>
+          <div class="cta-row">
+            <a class="cta" href="#projects">View my work</a>
+            <a class="cta ghost" href="#contact">Get in touch</a>
+          </div>
+        </div>
+        <a class="scroll-hint" href="#about" aria-label="Scroll down">⌄</a>
       </section>`;
     case "about": return `
-      <section class="section" id="about">
+      <section class="section reveal" id="about">
         <h2>About</h2>
         <p class="about-text">${esc(doc.about.text)}</p>
       </section>`;
     case "skills": return `
-      <section class="section" id="skills">
+      <section class="section reveal" id="skills">
         <h2>Skills</h2>
         <ul class="chips">${(doc.skills || []).map((s) => `<li>${esc(s.name)}</li>`).join("")}</ul>
       </section>`;
     case "projects": return `
-      <section class="section" id="projects">
+      <section class="section reveal" id="projects">
         <h2>Projects</h2>
         <div class="projects">
           ${(doc.projects || []).map((p) => `
-            <article class="card project">
-              ${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.title)}" loading="lazy">` : ""}
+            <article class="card project tilt">
+              ${p.image ? `<div class="project-img"><img src="${esc(p.image)}" alt="${esc(p.title)}" loading="lazy"></div>` : ""}
               <div class="project-body">
                 <h3>${esc(p.title)}</h3>
                 <p>${esc(p.description)}</p>
@@ -45,8 +58,31 @@ function section(doc, id, github) {
             </article>`).join("")}
         </div>
       </section>`;
+    case "experience": return `
+      <section class="section reveal" id="experience">
+        <h2>Experience</h2>
+        <ol class="timeline">
+          ${(doc.experience || []).map((e) => `
+            <li>
+              <span class="dot"></span>
+              <div class="when">${esc(e.year)}</div>
+              <h3>${esc(e.role)}${e.org ? ` <span class="org">· ${esc(e.org)}</span>` : ""}</h3>
+              <p>${esc(e.text)}</p>
+            </li>`).join("")}
+        </ol>
+      </section>`;
+    case "blog": return `
+      <section class="section reveal" id="blog">
+        <h2>Blog</h2>
+        ${(doc.blog || []).length ? `<div class="posts">${doc.blog.map((b) => `
+          <a class="post" href="${esc(b.url)}" target="_blank" rel="noopener">
+            <time>${esc(b.date)}</time>
+            <strong>${esc(b.title)}</strong>
+            <span class="arrow">→</span>
+          </a>`).join("")}</div>` : `<p class="muted">No posts yet.</p>`}
+      </section>`;
     case "github": return doc.github?.show === false ? "" : `
-      <section class="section" id="github">
+      <section class="section reveal" id="github">
         <h2>GitHub</h2>
         <p class="muted">${github?.total ? `${github.total} contributions in the last year` : ""}</p>
         ${contributionSvg(github?.contributions)}
@@ -58,12 +94,12 @@ function section(doc, id, github) {
           </a>`).join("")}</div>` : ""}
       </section>`;
     case "contact": return `
-      <section class="section" id="contact">
+      <section class="section reveal" id="contact">
         <h2>Contact</h2>
         <p>${esc(doc.contact.text)}</p>
         ${doc.contact.location ? `<p class="muted">${esc(doc.contact.location)}</p>` : ""}
         <div class="links big">
-          ${(doc.contact.links || []).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("")}
+          ${(doc.contact.links || []).map((l) => `<a class="pill" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("")}
         </div>
       </section>`;
     default: return "";
@@ -71,37 +107,41 @@ function section(doc, id, github) {
 }
 
 export function renderPublic(doc, github, { preview = false } = {}) {
-  const c = doc.site.colors;
   const f = doc.site.fonts;
-  const ordered = (doc.sections || []).filter((s) => s.visible).map((s) => section(doc, s.id, github)).join("");
+  const visible = (doc.sections || []).filter((s) => s.visible);
+  const nav = visible.map((s) => `<a href="#${esc(s.id)}" data-spy="${esc(s.id)}">${esc(s.name)}</a>`).join("");
+  const ordered = visible.map((s) => section(doc, s.id, github)).join("");
   const custom = (doc.customHTML || []).map((b) => `
-    <section class="section custom" id="custom-${esc(b.id)}">
+    <section class="section custom reveal" id="custom-${esc(b.id)}">
       ${b.title ? `<h2>${esc(b.title)}</h2>` : ""}
       <div class="custom-html">${b.html || ""}</div>
     </section>`).join("");
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${esc(doc.site.title)}</title>
 <meta name="description" content="${esc(doc.site.description)}">
+<meta name="theme-color" content="${esc(doc.site.colors.darkBg)}">
 <meta property="og:title" content="${esc(doc.site.title)}">
 <meta property="og:description" content="${esc(doc.site.description)}">
 ${preview ? '<meta name="robots" content="noindex">' : ""}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 ${f.url ? `<link href="${esc(f.url)}" rel="stylesheet">` : ""}
+<script>(function(){var t=localStorage.getItem("theme")||"dark";document.documentElement.dataset.theme=t;})();</script>
 <style>
 :root {
   --accent: ${esc(doc.site.accent)};
-  --bg: ${esc(c.lightBg)};
-  --text: ${esc(c.lightText)};
-  --card: ${esc(c.lightCard)};
-  --border: color-mix(in srgb, var(--text) 12%, transparent);
-  --muted: color-mix(in srgb, var(--text) 60%, transparent);
-  --gh-0: color-mix(in srgb, var(--text) 8%, transparent);
+  --bg: ${esc(doc.site.colors.darkBg)};
+  --text: ${esc(doc.site.colors.darkText)};
+  --card: ${esc(doc.site.colors.darkCard)};
+  --border: color-mix(in srgb, var(--text) 14%, transparent);
+  --muted: color-mix(in srgb, var(--text) 62%, transparent);
+  --glow: color-mix(in srgb, var(--accent) 45%, transparent);
+  --gh-0: color-mix(in srgb, var(--text) 10%, transparent);
   --gh-1: color-mix(in srgb, var(--accent) 25%, transparent);
   --gh-2: color-mix(in srgb, var(--accent) 45%, transparent);
   --gh-3: color-mix(in srgb, var(--accent) 70%, transparent);
@@ -109,10 +149,12 @@ ${f.url ? `<link href="${esc(f.url)}" rel="stylesheet">` : ""}
   --heading: '${esc(f.heading)}', system-ui, sans-serif;
   --body: '${esc(f.body)}', system-ui, -apple-system, sans-serif;
 }
-[data-theme="dark"] {
-  --bg: ${esc(c.darkBg)};
-  --text: ${esc(c.darkText)};
-  --card: ${esc(c.darkCard)};
+[data-theme="light"] {
+  --bg: ${esc(doc.site.colors.lightBg)};
+  --text: ${esc(doc.site.colors.lightText)};
+  --card: ${esc(doc.site.colors.lightCard)};
+  --border: color-mix(in srgb, var(--text) 12%, transparent);
+  --muted: color-mix(in srgb, var(--text) 60%, transparent);
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -122,75 +164,272 @@ body {
   color: var(--text);
   line-height: 1.6;
   min-height: 100vh;
-  transition: background .3s, color .3s;
+  overflow-x: hidden;
+  transition: background .4s, color .4s;
 }
+/* ---------- aurora background ---------- */
+.aurora { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.aurora i {
+  position: absolute; border-radius: 50%; filter: blur(90px); opacity: .35;
+  animation: drift 22s ease-in-out infinite alternate;
+}
+[data-theme="light"] .aurora i { opacity: .18; }
+.aurora i:nth-child(1) { width: 60vmax; height: 60vmax; left: -18%; top: -25%; background: #6366f1; }
+.aurora i:nth-child(2) { width: 45vmax; height: 45vmax; right: -12%; top: 5%; background: #a855f7; animation-delay: -7s; }
+.aurora i:nth-child(3) { width: 50vmax; height: 50vmax; left: 12%; bottom: -30%; background: #06b6d4; animation-delay: -14s; }
+.aurora i:nth-child(4) { width: 30vmax; height: 30vmax; right: 8%; bottom: -10%; background: #ec4899; animation-delay: -4s; }
+@keyframes drift {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(7vmax, 5vmax) scale(1.2); }
+}
+/* ---------- nav ---------- */
+.topnav {
+  position: fixed; top: .8rem; left: 50%; transform: translateX(-50%);
+  z-index: 50; width: min(760px, calc(100vw - 1.5rem));
+  display: flex; align-items: center; gap: .4rem;
+  padding: .45rem .6rem;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: 0 8px 30px rgba(0,0,0,.18);
+}
+.brand { font-family: var(--heading); font-weight: 700; font-size: .95rem; margin-right: auto; padding: 0 .4rem; white-space: nowrap; }
+.brand em { color: var(--accent); font-style: normal; }
+.nav-links { display: flex; gap: .1rem; overflow-x: auto; scrollbar-width: none; }
+.nav-links::-webkit-scrollbar { display: none; }
+.nav-links a {
+  color: var(--muted); text-decoration: none; font-size: .82rem; font-weight: 600;
+  padding: .35rem .6rem; border-radius: 8px; white-space: nowrap;
+  transition: color .2s, background .2s;
+}
+.nav-links a:hover { color: var(--text); }
+.nav-links a.active { color: var(--text); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.theme-btn {
+  flex: none; width: 34px; height: 34px; border-radius: 10px;
+  border: 1px solid var(--border); background: transparent; color: var(--text);
+  cursor: pointer; font-size: 1rem; display: grid; place-items: center;
+  transition: transform .25s, background .2s;
+}
+.theme-btn:hover { transform: rotate(18deg) scale(1.08); background: color-mix(in srgb, var(--accent) 15%, transparent); }
+/* ---------- layout ---------- */
 main { max-width: 860px; margin: 0 auto; padding: 0 1.25rem 4rem; }
 h1, h2, h3 { font-family: var(--heading); line-height: 1.2; }
-h2 { font-size: 1.35rem; margin-bottom: 1rem; letter-spacing: -0.01em; }
-h2::after { content: ""; display: block; width: 2.2rem; height: 3px; margin-top: .45rem; border-radius: 2px; background: var(--accent); }
+h2 { font-size: 1.35rem; margin-bottom: 1rem; letter-spacing: -0.01em; display: inline-block; }
+h2::after { content: ""; display: block; width: 2.2rem; height: 3px; margin-top: .45rem; border-radius: 2px; background: var(--accent); transition: width .3s; }
+.section:hover h2::after { width: 100%; }
 a { color: var(--accent); }
-.hero { padding: 5rem 0 3rem; text-align: center; }
-.hero .avatar { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; margin-bottom: 1.25rem; border: 3px solid var(--accent); }
-.hero h1 { font-size: clamp(2.2rem, 8vw, 3.4rem); letter-spacing: -0.03em; }
-.hero .tagline { color: var(--accent); font-weight: 600; margin-top: .5rem; font-size: 1.05rem; }
-.hero .subtitle { color: var(--muted); margin-top: .4rem; }
-.section { padding: 2.25rem 0; border-top: 1px solid var(--border); }
+/* ---------- hero ---------- */
+.hero { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; position: relative; padding: 5rem 0 3rem; }
+.hero .avatar { width: 104px; height: 104px; border-radius: 50%; object-fit: cover; margin-bottom: 1.25rem; border: 3px solid var(--accent); box-shadow: 0 0 40px var(--glow); }
+.hello { color: var(--muted); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; font-size: .8rem; }
+.hero h1 {
+  font-size: clamp(2.6rem, 10vw, 4.6rem); letter-spacing: -0.04em; margin-top: .3rem;
+  background: linear-gradient(120deg, var(--text) 30%, var(--accent) 70%, var(--text));
+  background-size: 200% auto;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shine 6s linear infinite;
+}
+@keyframes shine { to { background-position: 200% center; } }
+.tagline { color: var(--accent); font-weight: 600; margin-top: .5rem; font-size: 1.05rem; }
+.subtitle { color: var(--muted); margin-top: .4rem; max-width: 40ch; }
+.stats-row { display: flex; gap: 1.6rem; justify-content: center; margin-top: 1.8rem; }
+.stat b { display: block; font-size: 1.6rem; font-family: var(--heading); color: var(--text); }
+.stat span { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.cta-row { display: flex; gap: .7rem; justify-content: center; margin-top: 1.8rem; flex-wrap: wrap; }
+.cta {
+  display: inline-block; padding: .7rem 1.4rem; border-radius: 999px;
+  background: var(--accent); color: #fff; text-decoration: none; font-weight: 700; font-size: .92rem;
+  box-shadow: 0 8px 24px var(--glow);
+  transition: transform .2s, box-shadow .2s;
+}
+.cta:hover { transform: translateY(-3px); box-shadow: 0 12px 32px var(--glow); }
+.cta.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); box-shadow: none; }
+.cta.ghost:hover { border-color: var(--accent); }
+.scroll-hint {
+  position: absolute; bottom: 1.6rem; left: 50%; transform: translateX(-50%);
+  color: var(--muted); text-decoration: none; font-size: 1.6rem;
+  animation: bob 1.8s ease-in-out infinite;
+}
+@keyframes bob { 0%,100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 8px); } }
+/* ---------- sections ---------- */
+.section { padding: 3rem 0; border-top: 1px solid var(--border); }
 .about-text { max-width: 65ch; }
 .chips { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; }
-.chips li { padding: .4rem .9rem; border-radius: 999px; background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); font-size: .9rem; font-weight: 500; }
+.chips li {
+  padding: .4rem .9rem; border-radius: 999px; font-size: .9rem; font-weight: 500;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  transition: transform .2s, background .2s;
+}
+.chips li:hover { transform: translateY(-3px); background: color-mix(in srgb, var(--accent) 24%, transparent); }
+/* ---------- projects ---------- */
 .projects { display: grid; gap: 1rem; grid-template-columns: 1fr; }
-.card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; transition: transform .2s, box-shadow .2s; }
-.card:hover { transform: translateY(-3px); box-shadow: 0 12px 30px color-mix(in srgb, var(--text) 10%, transparent); }
-.project img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+  transition: transform .25s, box-shadow .25s, border-color .25s;
+}
+.card:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); box-shadow: 0 18px 40px color-mix(in srgb, var(--accent) 12%, transparent); }
+.project-img { overflow: hidden; }
+.project img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; transition: transform .5s; }
+.project:hover img { transform: scale(1.05); }
 .project-body { padding: 1.1rem; }
 .project-body h3 { margin-bottom: .35rem; font-size: 1.1rem; }
 .project-body p { color: var(--muted); font-size: .95rem; }
 .tags { list-style: none; display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .7rem; }
 .tags li { font-size: .75rem; padding: .15rem .55rem; border-radius: 6px; background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent); font-weight: 600; }
 .links { display: flex; gap: 1rem; margin-top: .8rem; font-weight: 600; font-size: .9rem; }
-.links.big { font-size: 1.05rem; flex-wrap: wrap; }
+.links.big { font-size: 1rem; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+.pill {
+  display: inline-block; padding: .5rem 1rem; border-radius: 999px; text-decoration: none;
+  border: 1px solid var(--border); color: var(--text); font-weight: 600; font-size: .9rem;
+  transition: border-color .2s, transform .2s, color .2s;
+}
+.pill:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); }
+/* ---------- experience ---------- */
+.timeline { list-style: none; position: relative; padding-left: 1.6rem; display: grid; gap: 1.4rem; }
+.timeline::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 2px; background: linear-gradient(var(--accent), transparent); opacity: .4; }
+.timeline li { position: relative; }
+.timeline .dot { position: absolute; left: -1.6rem; top: .35rem; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--glow); }
+.timeline .when { font-size: .78rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+.timeline h3 { font-size: 1rem; margin: .15rem 0; }
+.timeline .org { color: var(--muted); font-weight: 500; }
+.timeline p { color: var(--muted); font-size: .92rem; }
+/* ---------- blog ---------- */
+.posts { display: grid; gap: .6rem; }
+.post {
+  display: flex; align-items: center; gap: .8rem; text-decoration: none; color: var(--text);
+  padding: .8rem 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--card);
+  transition: transform .2s, border-color .2s;
+}
+.post:hover { transform: translateX(5px); border-color: var(--accent); }
+.post time { font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.post strong { flex: 1; font-size: .95rem; }
+.post .arrow { color: var(--accent); transition: transform .2s; }
+.post:hover .arrow { transform: translateX(4px); }
+/* ---------- github ---------- */
 .muted { color: var(--muted); font-size: .9rem; }
 .heatmap-scroll { overflow-x: auto; padding-bottom: .5rem; margin: .5rem 0 1rem; }
+.heatmap-scroll rect { transition: opacity .15s; }
+.heatmap-scroll rect:hover { opacity: .6; }
 .repos { display: grid; gap: .6rem; }
-.repo { display: flex; flex-direction: column; padding: .85rem 1rem; border: 1px solid var(--border); border-radius: 12px; text-decoration: none; color: var(--text); background: var(--card); }
+.repo { display: flex; flex-direction: column; padding: .85rem 1rem; border: 1px solid var(--border); border-radius: 12px; text-decoration: none; color: var(--text); background: var(--card); transition: transform .2s, border-color .2s; }
+.repo:hover { transform: translateY(-2px); border-color: var(--accent); }
 .repo strong { color: var(--accent); }
 .repo-meta { font-size: .8rem; color: var(--muted); }
 .custom-html > * + * { margin-top: .8rem; }
 footer { text-align: center; padding: 2rem 1rem; color: var(--muted); font-size: .85rem; border-top: 1px solid var(--border); }
-.theme-toggle {
-  position: fixed; top: 1rem; right: 1rem; z-index: 10;
+/* ---------- back to top ---------- */
+.to-top {
+  position: fixed; right: 1rem; bottom: 1rem; z-index: 40;
   width: 42px; height: 42px; border-radius: 50%;
-  border: 1px solid var(--border); background: var(--card); color: var(--text);
-  cursor: pointer; font-size: 1.1rem; display: grid; place-items: center;
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--text) 10%, transparent);
+  border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 70%, transparent);
+  color: var(--text); cursor: pointer; font-size: 1.1rem; backdrop-filter: blur(12px);
+  opacity: 0; pointer-events: none; transform: translateY(10px);
+  transition: opacity .25s, transform .25s;
 }
+.to-top.show { opacity: 1; pointer-events: auto; transform: none; }
+/* ---------- reveal ---------- */
+.reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s cubic-bezier(.22,1,.36,1); }
+.reveal.in { opacity: 1; transform: none; }
 @media (min-width: 640px) {
   .projects { grid-template-columns: 1fr 1fr; }
   .repos { grid-template-columns: 1fr 1fr; }
-  .hero { padding-top: 6.5rem; }
-  .section { padding: 2.75rem 0; }
+  .section { padding: 3.5rem 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .reveal { opacity: 1; transform: none; }
 }
 ${doc.customCSS || ""}
 </style>
 </head>
 <body>
-<button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">◐</button>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<nav class="topnav">
+  <span class="brand">${esc(doc.hero.name.split(" ")[0])}<em>.</em></span>
+  <div class="nav-links">${nav}</div>
+  <button class="theme-btn" id="themeToggle" aria-label="Toggle light/dark mode">◐</button>
+</nav>
 <main>
 ${ordered}
 ${custom}
 </main>
 <footer>© ${new Date().getFullYear()} ${esc(doc.hero.name)}</footer>
+<button class="to-top" id="toTop" aria-label="Back to top">↑</button>
 <script>
 (function(){
-  const root = document.documentElement;
-  const saved = localStorage.getItem("theme");
-  const dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-  root.dataset.theme = dark ? "dark" : "light";
-  document.getElementById("themeToggle").addEventListener("click", () => {
-    const next = root.dataset.theme === "dark" ? "light" : "dark";
-    root.dataset.theme = next;
-    localStorage.setItem("theme", next);
+  // theme toggle (dark by default)
+  var root = document.documentElement;
+  var btn = document.getElementById("themeToggle");
+  function paint() { btn.textContent = root.dataset.theme === "dark" ? "☀" : "☾"; }
+  paint();
+  btn.addEventListener("click", function(){
+    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    localStorage.setItem("theme", root.dataset.theme);
+    paint();
   });
+
+  // reveal on scroll
+  var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduced && "IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+    }, { threshold: .12 });
+    document.querySelectorAll(".reveal").forEach(function(el){ io.observe(el); });
+  } else {
+    document.querySelectorAll(".reveal").forEach(function(el){ el.classList.add("in"); });
+  }
+
+  // count-up stats
+  function animate(el){
+    var target = parseInt(el.dataset.count || "0", 10), start = null;
+    function frame(ts){
+      if (!start) start = ts;
+      var p = Math.min((ts - start) / 900, 1);
+      el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  if (!reduced && "IntersectionObserver" in window) {
+    var cio = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ if (e.isIntersecting) { animate(e.target); cio.unobserve(e.target); } });
+    }, { threshold: .5 });
+    document.querySelectorAll("[data-count]").forEach(function(el){ cio.observe(el); });
+  } else {
+    document.querySelectorAll("[data-count]").forEach(function(el){ el.textContent = el.dataset.count; });
+  }
+
+  // scrollspy + back to top
+  var links = Array.prototype.slice.call(document.querySelectorAll(".nav-links a[data-spy]"));
+  var toTop = document.getElementById("toTop");
+  var sections = links.map(function(a){ return document.getElementById(a.dataset.spy); }).filter(Boolean);
+  function onScroll(){
+    var y = window.scrollY + innerHeight / 3;
+    var current = sections[0];
+    sections.forEach(function(s){ if (s.offsetTop <= y) current = s; });
+    links.forEach(function(a){ a.classList.toggle("active", current && a.dataset.spy === current.id); });
+    toTop.classList.toggle("show", window.scrollY > innerHeight * .6);
+  }
+  addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+  toTop.addEventListener("click", function(){ scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }); });
+
+  // subtle tilt on project cards (pointer devices only)
+  if (!reduced && matchMedia("(hover: hover)").matches) {
+    document.querySelectorAll(".tilt").forEach(function(card){
+      card.addEventListener("mousemove", function(e){
+        var r = card.getBoundingClientRect();
+        var rx = ((e.clientY - r.top) / r.height - .5) * -4;
+        var ry = ((e.clientX - r.left) / r.width - .5) * 4;
+        card.style.transform = "perspective(700px) rotateX(" + rx + "deg) rotateY(" + ry + "deg) translateY(-2px)";
+      });
+      card.addEventListener("mouseleave", function(){ card.style.transform = ""; });
+    });
+  }
 })();
 </script>
 </body>
