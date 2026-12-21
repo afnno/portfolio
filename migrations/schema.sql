@@ -11,3 +11,14 @@ CREATE TABLE IF NOT EXISTS login_fails (
   count INTEGER NOT NULL,
   last_ts INTEGER NOT NULL
 );
+
+-- Contact form messages (also used for rate limiting)
+CREATE TABLE IF NOT EXISTS messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  subject TEXT,
+  message TEXT NOT NULL,
+  ip TEXT,
+  created_at INTEGER NOT NULL
+);

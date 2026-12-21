@@ -23,6 +23,7 @@
     }
   ],
   "vars": {
-    "GITHUB_USERNAME": "afnno"
+    "GITHUB_USERNAME": "afnno",
+    "CONTACT_TO": "mail@afnano.com"
   }
 }

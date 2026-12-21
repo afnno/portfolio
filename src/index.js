@@ -7,6 +7,7 @@ import {
   checkOrigin, isLockedOut, recordFail, clearFails
 } from "./auth.js";
 import { adminPage } from "./admin-ui.js";
+import { contactEmail } from "./email.js";
 
 const MAX_DOC_BYTES = 500 * 1024;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -118,6 +119,49 @@ async function api(request, env, url) {
     return json({ ok: true }, 200, { "Set-Cookie": clearSessionCookie() });
   }
 
+  // Contact form: public, honeypot + per-IP rate limit, stored in D1 and emailed via Resend.
+  if (path === "/api/contact" && method === "POST") {
+    if (!checkOrigin(request)) return json({ error: "Bad origin" }, 403);
+    const text = await request.text();
+    if (text.length > 10 * 1024) return json({ error: "Message too large" }, 413);
+    let data;
+    try { data = JSON.parse(text); } catch { return json({ error: "Invalid JSON" }, 400); }
+    if (data.website) return json({ ok: true }); // honeypot: pretend success
+    const name = String(data.name || "").trim().slice(0, 100);
+    const email = String(data.email || "").trim().slice(0, 200);
+    const subject = String(data.subject || "").trim().slice(0, 200);
+    const message = String(data.message || "").trim().slice(0, 5000);
+    if (!name || !message || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      return json({ error: "Please fill in your name, a valid email and a message." }, 400);
+    }
+    const ip = request.headers.get("CF-Connecting-IP") || "local";
+    const now = Date.now();
+    const recent = await env.DB.prepare("SELECT COUNT(*) AS c FROM messages WHERE ip = ? AND created_at > ?")
+      .bind(ip, now - 10 * 60 * 1000).first();
+    if ((recent?.c || 0) >= 3) return json({ error: "Too many messages - try again in a few minutes." }, 429);
+    await env.DB.prepare("INSERT INTO messages (name, email, subject, message, ip, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+      .bind(name, email, subject, message, ip, now).run();
+    if (env.RESEND_API_KEY) {
+      const mail = contactEmail({ name, email, subject, message, date: new Date(now).toUTCString() });
+      try {
+        const r = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            from: env.CONTACT_FROM || "Portfolio <onboarding@resend.dev>",
+            to: [env.CONTACT_TO || "mail@afnano.com"],
+            subject: mail.subject,
+            html: mail.html,
+            text: mail.text,
+            reply_to: email
+          })
+        });
+        if (!r.ok) console.error("resend failed", r.status, await r.text());
+      } catch (e) { console.error("resend error", e); }
+    }
+    return json({ ok: true });
+  }
+
   // Everything below requires a session.
   const session = await getSession(request, env);
   if (!session) return json({ error: "Unauthorized" }, 401);
@@ -127,6 +171,13 @@ async function api(request, env, url) {
   }
   if (method !== "GET" && !checkOrigin(request)) {
     return json({ error: "Bad origin" }, 403);
+  }
+
+  if (path.startsWith("/api/messages/") && method === "DELETE") {
+    const id = Number(path.split("/")[3]);
+    if (!Number.isFinite(id)) return json({ error: "Bad id" }, 400);
+    await env.DB.prepare("DELETE FROM messages WHERE id = ?").bind(id).run();
+    return json({ ok: true });
   }
 
   switch (`${method} ${path}`) {
@@ -173,6 +224,12 @@ async function api(request, env, url) {
     }
     case "GET /api/github": {
       return json(await getGithub(env));
+    }
+    case "GET /api/messages": {
+      const rows = await env.DB.prepare(
+        "SELECT id, name, email, subject, message, created_at FROM messages ORDER BY id DESC LIMIT 100"
+      ).all();
+      return json(rows.results);
     }
   }
 

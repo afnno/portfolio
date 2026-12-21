@@ -166,6 +166,24 @@ a { color: var(--accent); }
   transition: border-color .2s, transform .2s, color .2s;
 }
 .pill:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); }
+/* ---------- contact form ---------- */
+.contact-form { display: grid; gap: .7rem; margin-top: 1.5rem; max-width: 560px; }
+.contact-form input, .contact-form textarea {
+  width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  padding: .8rem 1rem; color: var(--text); font: inherit; font-size: .95rem;
+  transition: border-color .2s, box-shadow .2s;
+}
+.contact-form input:focus, .contact-form textarea:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.contact-form textarea { resize: vertical; min-height: 110px; }
+.field-row { display: grid; gap: .7rem; }
+@media (min-width: 640px) { .field-row { grid-template-columns: 1fr 1fr; } }
+.contact-form .hp { position: absolute; left: -9999px; opacity: 0; height: 0; width: 0; padding: 0; border: 0; }
+.contact-form .cta { justify-self: start; border: none; cursor: pointer; font-family: inherit; }
+.contact-form .cta:disabled { opacity: .6; cursor: wait; }
+.form-status { font-size: .9rem; color: var(--muted); min-height: 1.2em; }
 /* ---------- experience ---------- */
 .timeline { list-style: none; position: relative; padding-left: 1.6rem; display: grid; gap: 1.4rem; }
 .timeline::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 2px; background: linear-gradient(var(--accent), transparent); opacity: .4; }
@@ -356,6 +374,17 @@ function section(doc, id, github) {
         <div class="links big">
           ${(doc.contact.links || []).map((l) => `<a class="pill" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("")}
         </div>
+        <form class="contact-form" id="contactForm" novalidate>
+          <div class="field-row">
+            <input type="text" name="name" placeholder="Your name" required maxlength="100" aria-label="Your name">
+            <input type="email" name="email" placeholder="Your email" required maxlength="200" aria-label="Your email">
+          </div>
+          <input type="text" name="subject" placeholder="Subject (optional)" maxlength="200" aria-label="Subject">
+          <textarea name="message" rows="5" placeholder="Your message" required maxlength="5000" aria-label="Message"></textarea>
+          <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <button class="cta" type="submit">Send message</button>
+          <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
+        </form>
       </section>`;
     default: return "";
   }
@@ -455,6 +484,25 @@ function mainScript() {
         card.style.transform = "perspective(700px) rotateX(" + rx + "deg) rotateY(" + ry + "deg) translateY(-2px)";
       });
       card.addEventListener("mouseleave", function(){ card.style.transform = ""; });
+    });
+  }
+
+  var form = document.getElementById("contactForm");
+  if (form) {
+    form.addEventListener("submit", async function(e){
+      e.preventDefault();
+      var status = document.getElementById("formStatus");
+      var btn = form.querySelector("button[type=submit]");
+      var data = {};
+      new FormData(form).forEach(function(v, k){ data[k] = v; });
+      btn.disabled = true; status.textContent = "Sending...";
+      try {
+        var res = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+        var j = await res.json().catch(function(){ return {}; });
+        if (res.ok) { status.textContent = "Thanks! Your message was sent."; form.reset(); }
+        else { status.textContent = j.error || "Something went wrong - try again."; }
+      } catch (err) { status.textContent = "Network error - try again."; }
+      btn.disabled = false;
     });
   }
 })();
