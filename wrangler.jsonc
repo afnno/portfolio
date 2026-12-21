@@ -24,6 +24,7 @@
   ],
   "vars": {
     "GITHUB_USERNAME": "afnno",
-    "CONTACT_TO": "mail@afnano.com"
+    "CONTACT_TO": "mail@afnano.com",
+    "CONTACT_FROM": "Afnano <no-reply@afnano.com>"
   }
 }
