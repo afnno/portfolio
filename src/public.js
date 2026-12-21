@@ -179,7 +179,7 @@ ${doc.customCSS || ""}
 ${ordered}
 ${custom}
 </main>
-<footer>© ${new Date().getFullYear()} ${esc(doc.hero.name)} · Built with Cloudflare Workers</footer>
+<footer>© ${new Date().getFullYear()} ${esc(doc.hero.name)}</footer>
 <script>
 (function(){
   const root = document.documentElement;

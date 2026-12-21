@@ -13,13 +13,13 @@
     {
       "binding": "DB",
       "database_name": "portfolio",
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      "database_id": "cb0aa144-39cc-477a-8e6b-930df4a0b5e8"
     }
   ],
   "kv_namespaces": [
     {
       "binding": "KV",
-      "id": "00000000000000000000000000000000"
+      "id": "7ef745b2cd824e68a33ca6f0b208831a"
     }
   ],
   "vars": {
