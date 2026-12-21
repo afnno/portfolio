@@ -1,0 +1,15 @@
+{
+  "name": "afnano-portfolio",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Portfolio site for afnano.com - Cloudflare Workers + D1 + KV",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:init": "wrangler d1 execute portfolio --remote --file=migrations/schema.sql",
+    "db:init:local": "wrangler d1 execute portfolio --local --file=migrations/schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

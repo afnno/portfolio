@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Admin - afnano.com</title>
+<style>:root {
+  --bg: #0b1020;
+  --panel: #131a31;
+  --panel-2: #1a2342;
+  --text: #e5e7eb;
+  --muted: #94a3b8;
+  --accent: #6366f1;
+  --accent-2: #818cf8;
+  --danger: #ef4444;
+  --ok: #22c55e;
+  --border: rgba(255, 255, 255, 0.09);
+  --radius: 14px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: radial-gradient(1200px 600px at 80% -10%, rgba(99, 102, 241, 0.25), transparent), var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.5;
+}
+.hidden { display: none !important; }
+.muted { color: var(--muted); font-size: .9rem; }
+.error { color: var(--danger); font-size: .9rem; margin: .5rem 0; }
+
+/* Login */
+.login { min-height: 100vh; display: grid; place-items: center; padding: 1rem; }
+.login-card {
+  width: min(380px, 100%);
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 2rem;
+  backdrop-filter: blur(20px);
+  display: flex; flex-direction: column; gap: .8rem;
+}
+.login-card h1, .topbar strong { font-size: 1.3rem; }
+.login-card h1 span, .topbar strong span { color: var(--accent-2); }
+label { display: flex; flex-direction: column; gap: .35rem; font-size: .9rem; color: var(--muted); }
+
+/* Inputs */
+input[type="text"], input[type="password"], input[type="url"], input[type="email"], input[type="number"], textarea, select {
+  width: 100%;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: .6rem .75rem;
+  font: inherit;
+  font-size: .95rem;
+}
+input[type="color"] {
+  width: 100%; height: 40px; padding: 2px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+}
+textarea { resize: vertical; min-height: 90px; font-family: ui-monospace, "Cascadia Mono", monospace; font-size: .85rem; }
+input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Buttons */
+.btn, button {
+  font: inherit; font-size: .9rem; font-weight: 600;
+  border-radius: 10px; padding: .55rem 1rem;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  cursor: pointer;
+  text-decoration: none;
+  transition: filter .15s, transform .1s;
+}
+.btn:hover, button:hover { filter: brightness(1.15); }
+.btn:active, button:active { transform: scale(.97); }
+.primary { background: linear-gradient(135deg, var(--accent), #8b5cf6); border-color: transparent; color: #fff; }
+.ghost { background: transparent; }
+.danger { background: transparent; border-color: color-mix(in srgb, var(--danger) 50%, transparent); color: var(--danger); }
+.wide { width: 100%; }
+.small { padding: .3rem .6rem; font-size: .8rem; }
+
+/* Topbar */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+  padding: .8rem 1rem;
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 20;
+  background: color-mix(in srgb, var(--bg) 75%, transparent);
+  backdrop-filter: blur(16px);
+}
+.top-actions { display: flex; gap: .4rem; align-items: center; }
+.top-actions .btn { padding: .4rem .7rem; font-size: .82rem; }
+@media (max-width: 560px) {
+  .top-actions .ghost { display: none; }
+}
+
+/* Tabs */
+.tabs {
+  display: flex; gap: .25rem; overflow-x: auto;
+  padding: .5rem .75rem;
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 53px; z-index: 19;
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  backdrop-filter: blur(16px);
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button {
+  background: transparent; border: none; white-space: nowrap;
+  padding: .5rem .8rem; border-radius: 8px; color: var(--muted);
+}
+.tabs button.active { background: var(--panel-2); color: var(--text); }
+
+/* Main */
+main { max-width: 860px; margin: 0 auto; padding: 1rem 1rem 4rem; display: grid; gap: 1rem; }
+.panel {
+  background: color-mix(in srgb, var(--panel) 85%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+.panel h2 { font-size: 1rem; margin-bottom: .8rem; }
+.panel h3 { font-size: .9rem; margin: .8rem 0 .4rem; color: var(--accent-2); }
+.grid { display: grid; gap: .7rem; grid-template-columns: 1fr; }
+@media (min-width: 600px) { .grid.two { grid-template-columns: 1fr 1fr; } }
+.row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.spread { justify-content: space-between; }
+.stack { display: grid; gap: .7rem; }
+
+/* Dashboard */
+.stats { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.stat { background: var(--panel-2); border-radius: 12px; padding: .9rem; }
+.stat b { display: block; font-size: 1.4rem; }
+.stat span { color: var(--muted); font-size: .8rem; }
+
+/* Project cards */
+.item-card { border: 1px solid var(--border); border-radius: 12px; padding: .8rem; display: grid; gap: .6rem; background: var(--panel-2); }
+.thumb { width: 100%; max-height: 160px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+.badge { font-size: .72rem; padding: .1rem .5rem; border-radius: 999px; background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent-2); font-weight: 700; }
+.badge.ok { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); }
+.badge.warn { background: rgba(245, 158, 11, .15); color: #f59e0b; }
+
+/* Sections list */
+.section-row { display: flex; align-items: center; gap: .6rem; padding: .5rem 0; border-bottom: 1px solid var(--border); }
+.section-row:last-child { border-bottom: none; }
+.section-row .name { flex: 1; font-weight: 600; font-size: .9rem; }
+
+/* Toggle */
+.switch { position: relative; width: 40px; height: 22px; flex: none; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.switch span { position: absolute; inset: 0; background: var(--panel-2); border-radius: 999px; transition: .2s; border: 1px solid var(--border); }
+.switch span::before { content: ""; position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); top: 3px; left: 3px; transition: .2s; }
+.switch input:checked + span { background: var(--accent); }
+.switch input:checked + span::before { transform: translateX(18px); background: #fff; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 1.2rem; left: 50%; transform: translateX(-50%);
+  background: var(--panel-2); border: 1px solid var(--border);
+  padding: .6rem 1.1rem; border-radius: 999px; font-size: .85rem; font-weight: 600;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .5); z-index: 100;
+}
+.toast.ok { border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+.toast.err { border-color: color-mix(in srgb, var(--danger) 50%, transparent); }
+
+/* Preview iframe */
+iframe.preview { width: 100%; height: 260px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+</style>
+</head>
+<body>
+<div id="login" class="login hidden">
+  <form id="loginForm" class="login-card">
+    <h1>afnano<span>.admin</span></h1>
+    <p class="muted">Sign in to manage your portfolio</p>
+    <p id="loginError" class="error hidden"></p>
+    <label>Password
+      <input type="password" id="password" autocomplete="current-password" required>
+    </label>
+    <button type="submit" class="primary wide">Log in</button>
+  </form>
+</div>
+<div id="app" class="hidden">
+  <header class="topbar">
+    <strong>afnano<span>.admin</span></strong>
+    <div class="top-actions">
+      <a class="ghost btn" href="/preview" target="_blank" rel="noopener">Preview</a>
+      <button id="publishTop" class="primary btn">Publish</button>
+      <button id="logoutBtn" class="ghost btn">Log out</button>
+    </div>
+  </header>
+  <nav class="tabs" id="tabs">
+    <button data-tab="dashboard" class="active">Dashboard</button>
+    <button data-tab="content">Content</button>
+    <button data-tab="projects">Projects</button>
+    <button data-tab="appearance">Appearance</button>
+    <button data-tab="sections">Sections</button>
+    <button data-tab="code">Code</button>
+    <button data-tab="publish">Publish</button>
+  </nav>
+  <main id="main"></main>
+</div>
+<div id="toast" class="toast hidden"></div>
+<script>"use strict";
+const $ = (sel, el = document) => el.querySelector(sel);
+const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+
+const state = { doc: null, csrf: null, publishedAt: null, lastPublishedAt: null, tab: "dashboard" };
+
+function esc(s = "") {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function fmt(ts) {
+  if (!ts) return "never";
+  return new Date(ts).toLocaleString();
+}
+
+function toast(msg, type = "ok") {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.className = "toast " + type;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.add("hidden"), 2600);
+}
+
+async function api(path, opts = {}) {
+  const headers = { ...(opts.headers || {}) };
+  if (opts.body && !(opts.body instanceof Blob)) headers["Content-Type"] = "application/json";
+  if (state.csrf) headers["X-CSRF-Token"] = state.csrf;
+  const res = await fetch(path, { ...opts, headers, credentials: "same-origin" });
+  if (res.status === 401) { showLogin(); throw new Error("unauthorized"); }
+  return res;
+}
+
+function getPath(obj, path) {
+  return path.split(".").reduce((o, k) => (o == null ? o : o[k]), obj);
+}
+function setPath(path, value) {
+  const keys = path.split(".");
+  const last = keys.pop();
+  const target = keys.reduce((o, k) => o[k], state.doc);
+  target[last] = value;
+}
+
+/* ---------- init ---------- */
+async function init() {
+  const res = await fetch("/api/session", { credentials: "same-origin" });
+  const s = await res.json();
+  if (s.authed) {
+    state.csrf = s.csrf;
+    await loadContent();
+    showApp();
+  } else {
+    showLogin();
+  }
+}
+
+function showLogin() {
+  $("#login").classList.remove("hidden");
+  $("#app").classList.add("hidden");
+}
+function showApp() {
+  $("#login").classList.add("hidden");
+  $("#app").classList.remove("hidden");
+  renderTab();
+}
+
+async function loadContent() {
+  const res = await api("/api/content");
+  const data = await res.json();
+  state.doc = data.draft;
+  state.publishedAt = data.publishedAt;
+  state.lastPublishedAt = data.lastPublishedAt;
+}
+
+/* ---------- actions ---------- */
+async function saveDraft(silent = false) {
+  const res = await api("/api/draft", { method: "PUT", body: JSON.stringify({ doc: state.doc }) });
+  if (!res.ok) throw new Error("save failed");
+  if (!silent) toast("Draft saved");
+}
+async function publish() {
+  try {
+    await saveDraft(true);
+    const res = await api("/api/publish", { method: "POST" });
+    if (!res.ok) throw new Error();
+    await loadContent();
+    renderTab();
+    toast("Published!");
+  } catch { toast("Publish failed", "err"); }
+}
+async function undoPublish() {
+  if (!confirm("Restore the previous published version? Your current draft will be overwritten.")) return;
+  const res = await api("/api/undo", { method: "POST" });
+  if (res.ok) { await loadContent(); renderTab(); toast("Restored previous version"); }
+  else toast("Nothing to undo", "err");
+}
+
+/* ---------- image compression + upload ---------- */
+async function compressImage(file, maxW = 1600, quality = 0.8) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, maxW / bitmap.width);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/webp", quality));
+}
+async function uploadImage(file, path) {
+  toast("Compressing...");
+  const blob = await compressImage(file);
+  const res = await api("/api/upload", { method: "POST", headers: { "Content-Type": blob.type }, body: blob });
+  if (!res.ok) { toast("Upload failed", "err"); return; }
+  const { url } = await res.json();
+  setPath(path, url);
+  renderTab();
+  toast("Image uploaded - remember to save the draft");
+}
+
+/* ---------- tab rendering ---------- */
+function renderTab() {
+  const main = $("#main");
+  $$("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === state.tab));
+  const views = { dashboard, content, projects, appearance, sections, code, publish };
+  main.innerHTML = (views[state.tab] || dashboard)();
+}
+
+function dashboard() {
+  const d = state.doc;
+  const visible = d.sections.filter((s) => s.visible).length;
+  return `
+  <div class="panel">
+    <div class="row spread">
+      <h2>Dashboard</h2>
+      <span class="badge ok">online</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>${d.projects.length}</b><span>projects</span></div>
+      <div class="stat"><b>${d.skills.length}</b><span>skills</span></div>
+      <div class="stat"><b>${visible}/${d.sections.length}</b><span>sections visible</span></div>
+      <div class="stat"><b>${d.customHTML.length}</b><span>custom HTML blocks</span></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Quick actions</h2>
+    <div class="row">
+      <button class="primary" data-action="publish">Publish now</button>
+      <button data-action="save">Save draft</button>
+      <a class="btn" href="/preview" target="_blank" rel="noopener">Preview draft</a>
+      <a class="btn" href="https://afnano.com" target="_blank" rel="noopener">Open live site</a>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Status</h2>
+    <p class="muted">Published: ${fmt(state.publishedAt)}<br>
+    Previous version (undo): ${fmt(state.lastPublishedAt)}<br>
+    Draft edits are not public until you publish.</p>
+  </div>`;
+}
+
+function content() {
+  const d = state.doc;
+  return `
+  <div class="panel">
+    <h2>Site</h2>
+    <div class="grid">
+      <label>Title<input type="text" data-path="site.title" value="${esc(d.site.title)}"></label>
+      <label>Description<textarea data-path="site.description" rows="2">${esc(d.site.description)}</textarea></label>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Hero</h2>
+    <div class="grid two">
+      <label>Name<input type="text" data-path="hero.name" value="${esc(d.hero.name)}"></label>
+      <label>Tagline<input type="text" data-path="hero.tagline" value="${esc(d.hero.tagline)}"></label>
+    </div>
+    <div class="grid">
+      <label>Subtitle<input type="text" data-path="hero.subtitle" value="${esc(d.hero.subtitle)}"></label>
+      <label>Avatar image
+        <input type="file" accept="image/*" data-upload="hero.avatar">
+        ${d.hero.avatar ? `<img class="thumb" src="${esc(d.hero.avatar)}" alt="avatar">` : ""}
+      </label>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>About</h2>
+    <label>Text<textarea data-path="about.text" rows="5">${esc(d.about.text)}</textarea></label>
+  </div>
+  <div class="panel">
+    <h2>Skills</h2>
+    <div class="stack">
+      ${d.skills.map((s, i) => `
+        <div class="row">
+          <input type="text" data-path="skills.${i}.name" value="${esc(s.name)}">
+          <button class="danger small" data-action="remove-skill" data-index="${i}">✕</button>
+        </div>`).join("")}
+      <button data-action="add-skill">+ Add skill</button>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Contact</h2>
+    <div class="grid two">
+      <label>Email<input type="email" data-path="contact.email" value="${esc(d.contact.email)}"></label>
+      <label>Location<input type="text" data-path="contact.location" value="${esc(d.contact.location)}"></label>
+    </div>
+    <label>Text<textarea data-path="contact.text" rows="2">${esc(d.contact.text)}</textarea></label>
+    <h3>Links</h3>
+    <div class="stack">
+      ${d.contact.links.map((l, i) => `
+        <div class="row">
+          <input type="text" placeholder="Label" data-path="contact.links.${i}.label" value="${esc(l.label)}" style="max-width:120px">
+          <input type="text" placeholder="URL" data-path="contact.links.${i}.url" value="${esc(l.url)}">
+          <button class="danger small" data-action="remove-link" data-index="${i}">✕</button>
+        </div>`).join("")}
+      <button data-action="add-link">+ Add link</button>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>GitHub section</h2>
+    <div class="row">
+      <label class="switch"><input type="checkbox" data-path="github.show" ${d.github.show ? "checked" : ""}><span></span></label>
+      <span>Show GitHub contributions and repos</span>
+    </div>
+  </div>`;
+}
+
+function projects() {
+  const d = state.doc;
+  return `
+  <div class="panel">
+    <div class="row spread">
+      <h2>Projects</h2>
+      <button class="primary" data-action="add-project">+ Add project</button>
+    </div>
+    <p class="muted">Order here is the order on the site. Use the arrows to reorder.</p>
+  </div>
+  ${d.projects.map((p, i) => `
+  <div class="panel item-card">
+    <div class="row spread">
+      <strong>#${i + 1} ${esc(p.title)}</strong>
+      <div class="row">
+        <button class="small" data-action="move-project" data-index="${i}" data-dir="-1" ${i === 0 ? "disabled" : ""}>↑</button>
+        <button class="small" data-action="move-project" data-index="${i}" data-dir="1" ${i === d.projects.length - 1 ? "disabled" : ""}>↓</button>
+        <button class="danger small" data-action="remove-project" data-index="${i}">Delete</button>
+      </div>
+    </div>
+    <label>Title<input type="text" data-path="projects.${i}.title" value="${esc(p.title)}"></label>
+    <label>Description<textarea data-path="projects.${i}.description" rows="2">${esc(p.description)}</textarea></label>
+    <div class="grid two">
+      <label>Live URL<input type="url" data-path="projects.${i}.url" value="${esc(p.url)}"></label>
+      <label>Repo URL<input type="url" data-path="projects.${i}.repo" value="${esc(p.repo)}"></label>
+    </div>
+    <label>Tags (comma separated)<input type="text" data-path="projects.${i}.tags" data-type="csv" value="${esc((p.tags || []).join(", "))}"></label>
+    <label>Image
+      <input type="file" accept="image/*" data-upload="projects.${i}.image">
+      ${p.image ? `<img class="thumb" src="${esc(p.image)}" alt="">` : ""}
+    </label>
+  </div>`).join("")}`;
+}
+
+function appearance() {
+  const s = state.doc.site;
+  const c = s.colors;
+  const colorRow = (label, path, val) => `
+    <label>${label}<input type="color" data-path="${path}" value="${esc(val)}"></label>`;
+  return `
+  <div class="panel">
+    <h2>Colors</h2>
+    <div class="grid two">
+      ${colorRow("Accent", "site.accent", s.accent)}
+      ${colorRow("Light background", "site.colors.lightBg", c.lightBg)}
+      ${colorRow("Light text", "site.colors.lightText", c.lightText)}
+      ${colorRow("Light card", "site.colors.lightCard", c.lightCard)}
+      ${colorRow("Dark background", "site.colors.darkBg", c.darkBg)}
+      ${colorRow("Dark text", "site.colors.darkText", c.darkText)}
+      ${colorRow("Dark card", "site.colors.darkCard", c.darkCard)}
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Fonts</h2>
+    <div class="grid two">
+      <label>Heading font<input type="text" data-path="site.fonts.heading" value="${esc(s.fonts.heading)}"></label>
+      <label>Body font<input type="text" data-path="site.fonts.body" value="${esc(s.fonts.body)}"></label>
+    </div>
+    <label>Font stylesheet URL<input type="url" data-path="site.fonts.url" value="${esc(s.fonts.url)}"></label>
+    <p class="muted">Paste a Google Fonts (or other) stylesheet URL that loads your font families.</p>
+  </div>`;
+}
+
+function sections() {
+  return `
+  <div class="panel">
+    <h2>Sections</h2>
+    <p class="muted">Show/hide and reorder the sections of the public page. Custom HTML blocks render after these, in the Code tab order.</p>
+    ${state.doc.sections.map((s, i) => `
+      <div class="section-row">
+        <button class="small" data-action="move-section" data-index="${i}" data-dir="-1" ${i === 0 ? "disabled" : ""}>↑</button>
+        <button class="small" data-action="move-section" data-index="${i}" data-dir="1" ${i === state.doc.sections.length - 1 ? "disabled" : ""}>↓</button>
+        <span class="name">${esc(s.name)}</span>
+        <label class="switch"><input type="checkbox" data-path="sections.${i}.visible" ${s.visible ? "checked" : ""}><span></span></label>
+      </div>`).join("")}
+  </div>`;
+}
+
+function code() {
+  return `
+  <div class="panel">
+    <h2>Custom CSS</h2>
+    <textarea data-path="customCSS" rows="10" spellcheck="false" placeholder="/* your css */">${esc(state.doc.customCSS)}</textarea>
+    <div class="row" style="margin-top:.6rem">
+      <button data-action="preview-code">Preview</button>
+    </div>
+    <iframe class="preview hidden" id="codePreview"></iframe>
+  </div>
+  <div class="panel">
+    <h2>Custom HTML sections</h2>
+    <div class="stack">
+      ${state.doc.customHTML.map((b, i) => `
+        <div class="item-card">
+          <div class="row spread">
+            <strong>Block ${i + 1}</strong>
+            <button class="danger small" data-action="remove-html" data-index="${i}">Delete</button>
+          </div>
+          <label>Title (optional)<input type="text" data-path="customHTML.${i}.title" value="${esc(b.title || "")}"></label>
+          <label>HTML<textarea data-path="customHTML.${i}.html" rows="6" spellcheck="false">${esc(b.html || "")}</textarea></label>
+        </div>`).join("")}
+      <button data-action="add-html">+ Add HTML block</button>
+    </div>
+  </div>`;
+}
+
+function publish() {
+  return `
+  <div class="panel">
+    <h2>Publish</h2>
+    <p class="muted">
+      Draft saved for you only. Publishing makes it public.<br>
+      Published: ${fmt(state.publishedAt)}<br>
+      Undo available: ${fmt(state.lastPublishedAt)}
+    </p>
+    <div class="row" style="margin-top:.8rem">
+      <button data-action="save">Save draft</button>
+      <a class="btn" href="/preview" target="_blank" rel="noopener">Preview</a>
+      <button class="primary" data-action="publish">Publish</button>
+      <button class="danger" data-action="undo">Undo last publish</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- events ---------- */
+$("#loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const err = $("#loginError");
+  err.classList.add("hidden");
+  const res = await fetch("/api/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password: $("#password").value }),
+    credentials: "same-origin"
+  });
+  if (res.ok) { location.reload(); return; }
+  const data = await res.json().catch(() => ({}));
+  err.textContent = res.status === 429 ? "Too many attempts. Try again in 15 minutes." : (data.error || "Wrong password");
+  err.classList.remove("hidden");
+});
+
+$("#logoutBtn").addEventListener("click", async () => {
+  await api("/api/logout", { method: "POST" });
+  location.reload();
+});
+
+$("#publishTop").addEventListener("click", publish);
+
+$("#tabs").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-tab]");
+  if (!btn) return;
+  state.tab = btn.dataset.tab;
+  renderTab();
+});
+
+$("#main").addEventListener("input", (e) => {
+  const el = e.target;
+  const path = el.dataset.path;
+  if (!path) return;
+  let value = el.type === "checkbox" ? el.checked : el.value;
+  if (el.dataset.type === "csv") value = value.split(",").map((s) => s.trim()).filter(Boolean);
+  setPath(path, value);
+});
+
+$("#main").addEventListener("change", (e) => {
+  const el = e.target;
+  if (el.type === "file" && el.dataset.upload && el.files[0]) {
+    uploadImage(el.files[0], el.dataset.upload);
+  }
+  if (el.type === "checkbox" && el.dataset.path) {
+    setPath(el.dataset.path, el.checked);
+  }
+});
+
+$("#main").addEventListener("click", async (e) => {
+  const btn = e.target.closest("[data-action]");
+  if (!btn) return;
+  const i = Number(btn.dataset.index);
+  const d = state.doc;
+  switch (btn.dataset.action) {
+    case "save": try { await saveDraft(); } catch { toast("Save failed", "err"); } break;
+    case "publish": publish(); break;
+    case "undo": undoPublish(); break;
+    case "add-skill": d.skills.push({ name: "New skill" }); renderTab(); break;
+    case "remove-skill": d.skills.splice(i, 1); renderTab(); break;
+    case "add-link": d.contact.links.push({ label: "Link", url: "https://" }); renderTab(); break;
+    case "remove-link": d.contact.links.splice(i, 1); renderTab(); break;
+    case "add-project": d.projects.push({ id: "p" + Date.now(), title: "New project", description: "", url: "", repo: "", image: "", tags: [] }); renderTab(); break;
+    case "remove-project": if (confirm("Delete this project?")) { d.projects.splice(i, 1); renderTab(); } break;
+    case "move-project": {
+      const j = i + Number(btn.dataset.dir);
+      if (j < 0 || j >= d.projects.length) break;
+      [d.projects[i], d.projects[j]] = [d.projects[j], d.projects[i]];
+      renderTab();
+      break;
+    }
+    case "move-section": {
+      const j = i + Number(btn.dataset.dir);
+      if (j < 0 || j >= d.sections.length) break;
+      [d.sections[i], d.sections[j]] = [d.sections[j], d.sections[i]];
+      renderTab();
+      break;
+    }
+    case "add-html": d.customHTML.push({ id: "h" + Date.now(), title: "", html: "<p>Hello</p>" }); renderTab(); break;
+    case "remove-html": d.customHTML.splice(i, 1); renderTab(); break;
+    case "preview-code": {
+      const frame = $("#codePreview");
+      frame.classList.remove("hidden");
+      frame.srcdoc = buildCodePreview();
+      break;
+    }
+  }
+});
+
+function buildCodePreview() {
+  const d = state.doc;
+  const sample = `
+    <section class="section"><h2>Preview</h2>
+    <p>${esc(d.about.text)}</p>
+    <p><a href="#">A sample link</a></p>
+    ${(d.customHTML || []).map((b) => (b.title ? "<h2>" + esc(b.title) + "</h2>" : "") + (b.html || "")).join("")}
+    </section>`;
+  return `<!DOCTYPE html><html><head><meta charset="utf-8">
+    <style>
+      body{font-family:${esc(d.site.fonts.body)},system-ui,sans-serif;background:${esc(d.site.colors.lightBg)};color:${esc(d.site.colors.lightText)};padding:1rem;line-height:1.6}
+      h2{font-family:${esc(d.site.fonts.heading)},system-ui,sans-serif}
+      a{color:${esc(d.site.accent)}}
+      ${d.customCSS || ""}
+    </style></head><body>${sample}</body></html>`;
+}
+
+init();
+</script>
+</body>
+</html>

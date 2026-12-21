@@ -1,0 +1,206 @@
+// Portfolio Worker: public site + admin API on one deployment.
+import { DEFAULT_DOC, mergeDefaults } from "./defaults.js";
+import { renderPublic, esc } from "./public.js";
+import { getGithub } from "./github.js";
+import {
+  checkPassword, createSessionCookie, clearSessionCookie, getSession, csrfFor, checkCsrf,
+  checkOrigin, isLockedOut, recordFail, clearFails
+} from "./auth.js";
+import { adminPage } from "./admin-ui.js";
+
+const MAX_DOC_BYTES = 500 * 1024;
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const host = url.hostname;
+    const isAdminHost = host.startsWith("admin.") || url.pathname === "/admin" || url.pathname.startsWith("/admin/") || url.pathname === "/preview";
+    try {
+      return await route(request, env, url, isAdminHost);
+    } catch (err) {
+      console.error(err);
+      return json({ error: "Internal error" }, 500);
+    }
+  }
+};
+
+async function route(request, env, url, isAdminHost) {
+  const path = url.pathname;
+  const method = request.method;
+
+  // ---------- images from KV ----------
+  if (path.startsWith("/img/") && method === "GET") {
+    const id = path.slice(5);
+    const { value, metadata } = await env.KV.getWithMetadata(`img:${id}`, "arrayBuffer");
+    if (!value) return new Response("Not found", { status: 404 });
+    return new Response(value, {
+      headers: {
+        "Content-Type": metadata?.type || "application/octet-stream",
+        "Cache-Control": "public, max-age=31536000, immutable"
+      }
+    });
+  }
+
+  // ---------- API ----------
+  if (path.startsWith("/api/")) return api(request, env, url);
+
+  // ---------- admin UI ----------
+  if (isAdminHost) {
+    if (path === "/preview" && method === "GET") {
+      const session = await getSession(request, env);
+      if (!session) return redirect("/");
+      const doc = await readDoc(env, "draft");
+      const github = await getGithub(env);
+      return html(renderPublic(doc, github, { preview: true }));
+    }
+    if (path === "/" || path === "/admin" || path === "/admin/") {
+      return new Response(adminPage(), {
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Frame-Options": "DENY" }
+      });
+    }
+    return new Response("Not found", { status: 404 });
+  }
+
+  // ---------- public site ----------
+  if (path === "/robots.txt") {
+    return new Response(`User-agent: *\nAllow: /\nSitemap: https://afnano.com/sitemap.xml\n`, { headers: { "Content-Type": "text/plain" } });
+  }
+  if (path === "/sitemap.xml") {
+    return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://afnano.com/</loc></url></urlset>`, { headers: { "Content-Type": "application/xml" } });
+  }
+  if ((path === "/" || path === "/index.html") && method === "GET") {
+    let doc;
+    const session = url.searchParams.get("preview") === "1" ? await getSession(request, env) : null;
+    doc = await readDoc(env, session ? "draft" : "published");
+    const ghSection = doc.sections.find((s) => s.id === "github");
+    const github = ghSection?.visible && doc.github?.show !== false ? await getGithub(env) : null;
+    return html(renderPublic(doc, github, { preview: !!session }));
+  }
+
+  return new Response("Not found", { status: 404 });
+}
+
+async function api(request, env, url) {
+  const path = url.pathname;
+  const method = request.method;
+
+  if (path === "/api/login" && method === "POST") {
+    if (!checkOrigin(request)) return json({ error: "Bad origin" }, 403);
+    const ip = request.headers.get("CF-Connecting-IP") || "local";
+    if (await isLockedOut(env, ip)) return json({ error: "Too many attempts" }, 429);
+    let password = "";
+    try { password = (await request.json()).password || ""; } catch {}
+    if (!(await checkPassword(env, password))) {
+      await recordFail(env, ip);
+      return json({ error: "Wrong password" }, 401);
+    }
+    await clearFails(env, ip);
+    const cookie = await createSessionCookie(env, url.protocol === "https:");
+    return json({ ok: true }, 200, { "Set-Cookie": cookie });
+  }
+
+  if (path === "/api/session" && method === "GET") {
+    const session = await getSession(request, env);
+    if (!session) return json({ authed: false });
+    return json({ authed: true, csrf: await csrfFor(env, session) });
+  }
+
+  if (path === "/api/logout" && method === "POST") {
+    return json({ ok: true }, 200, { "Set-Cookie": clearSessionCookie() });
+  }
+
+  // Everything below requires a session.
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "Unauthorized" }, 401);
+
+  if (method !== "GET" && !(await checkCsrf(request, env, session))) {
+    return json({ error: "Bad CSRF token" }, 403);
+  }
+  if (method !== "GET" && !checkOrigin(request)) {
+    return json({ error: "Bad origin" }, 403);
+  }
+
+  switch (`${method} ${path}`) {
+    case "GET /api/content": {
+      const draft = await readDoc(env, "draft");
+      const pub = await env.DB.prepare("SELECT updated_at FROM documents WHERE name = 'published'").first();
+      const last = await env.DB.prepare("SELECT updated_at FROM documents WHERE name = 'last_published'").first();
+      return json({ draft, publishedAt: pub?.updated_at || null, lastPublishedAt: last?.updated_at || null });
+    }
+    case "PUT /api/draft": {
+      const text = await request.text();
+      if (text.length > MAX_DOC_BYTES) return json({ error: "Document too large" }, 413);
+      let data;
+      try { data = JSON.parse(text); } catch { return json({ error: "Invalid JSON" }, 400); }
+      if (!data || typeof data.doc !== "object") return json({ error: "Missing doc" }, 400);
+      await writeDoc(env, "draft", data.doc);
+      return json({ ok: true });
+    }
+    case "POST /api/publish": {
+      const draft = await readDoc(env, "draft");
+      const old = await readDoc(env, "published");
+      await writeDoc(env, "last_published", old);
+      await writeDoc(env, "published", draft);
+      return json({ ok: true });
+    }
+    case "POST /api/undo": {
+      const lastRow = await env.DB.prepare("SELECT json FROM documents WHERE name = 'last_published'").first();
+      if (!lastRow) return json({ error: "Nothing to undo" }, 400);
+      const last = JSON.parse(lastRow.json);
+      const old = await readDoc(env, "published");
+      await writeDoc(env, "published", last);
+      await writeDoc(env, "draft", last);
+      await writeDoc(env, "last_published", old);
+      return json({ ok: true });
+    }
+    case "POST /api/upload": {
+      const type = request.headers.get("Content-Type") || "";
+      if (!type.startsWith("image/")) return json({ error: "Images only" }, 400);
+      const buf = await request.arrayBuffer();
+      if (buf.byteLength > MAX_IMAGE_BYTES) return json({ error: "Image too large" }, 413);
+      const id = crypto.randomUUID().replace(/-/g, "");
+      await env.KV.put(`img:${id}`, buf, { metadata: { type } });
+      return json({ url: `/img/${id}` });
+    }
+    case "GET /api/github": {
+      return json(await getGithub(env));
+    }
+  }
+
+  return json({ error: "Not found" }, 404);
+}
+
+// ---------- helpers ----------
+async function readDoc(env, name) {
+  const row = await env.DB.prepare("SELECT json FROM documents WHERE name = ?").bind(name).first();
+  if (!row) {
+    if (name !== "published" && name !== "last_published" && name !== "draft") return mergeDefaults({});
+    return mergeDefaults(DEFAULT_DOC);
+  }
+  try { return mergeDefaults(JSON.parse(row.json)); } catch { return mergeDefaults(DEFAULT_DOC); }
+}
+
+async function writeDoc(env, name, doc) {
+  await env.DB.prepare(
+    `INSERT INTO documents (name, json, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(name) DO UPDATE SET json = excluded.json, updated_at = excluded.updated_at`
+  ).bind(name, JSON.stringify(doc), Date.now()).run();
+}
+
+function json(obj, status = 200, headers = {}) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...headers }
+  });
+}
+
+function html(body, extra = {}) {
+  return new Response(body, {
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=60", ...extra }
+  });
+}
+
+function redirect(location) {
+  return new Response(null, { status: 302, headers: { Location: location } });
+}
