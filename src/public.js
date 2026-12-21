@@ -7,132 +7,9 @@ export function esc(s = "") {
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
-function section(doc, id, github) {
-  switch (id) {
-    case "hero": return `
-      <section class="hero" id="hero">
-        <div class="hero-inner reveal">
-          ${doc.hero.avatar ? `<img class="avatar" src="${esc(doc.hero.avatar)}" alt="${esc(doc.hero.name)}" loading="lazy">` : ""}
-          <p class="hello">Hi, I'm</p>
-          <h1>${esc(doc.hero.name)}</h1>
-          <p class="tagline">${esc(doc.hero.tagline)}</p>
-          <p class="subtitle">${esc(doc.hero.subtitle)}</p>
-          <div class="stats-row">
-            <div class="stat"><b data-count="${(doc.projects || []).length}">0</b><span>Projects</span></div>
-            <div class="stat"><b data-count="${(doc.skills || []).length}">0</b><span>Skills</span></div>
-            ${github ? `<div class="stat"><b data-count="${github.total || 0}">0</b><span>Contributions</span></div>` : ""}
-          </div>
-          <div class="cta-row">
-            <a class="cta" href="#projects">View my work</a>
-            <a class="cta ghost" href="#contact">Get in touch</a>
-          </div>
-        </div>
-        <a class="scroll-hint" href="#about" aria-label="Scroll down">⌄</a>
-      </section>`;
-    case "about": return `
-      <section class="section reveal" id="about">
-        <h2>About</h2>
-        <p class="about-text">${esc(doc.about.text)}</p>
-      </section>`;
-    case "skills": return `
-      <section class="section reveal" id="skills">
-        <h2>Skills</h2>
-        <ul class="chips">${(doc.skills || []).map((s) => `<li>${esc(s.name)}</li>`).join("")}</ul>
-      </section>`;
-    case "projects": return `
-      <section class="section reveal" id="projects">
-        <h2>Projects</h2>
-        <div class="projects">
-          ${(doc.projects || []).map((p) => `
-            <article class="card project tilt">
-              ${p.image ? `<div class="project-img"><img src="${esc(p.image)}" alt="${esc(p.title)}" loading="lazy"></div>` : ""}
-              <div class="project-body">
-                <h3>${esc(p.title)}</h3>
-                <p>${esc(p.description)}</p>
-                ${(p.tags || []).length ? `<ul class="tags">${p.tags.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
-                <div class="links">
-                  ${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">Live &rarr;</a>` : ""}
-                  ${p.repo ? `<a href="${esc(p.repo)}" target="_blank" rel="noopener">Code &rarr;</a>` : ""}
-                </div>
-              </div>
-            </article>`).join("")}
-        </div>
-      </section>`;
-    case "experience": return `
-      <section class="section reveal" id="experience">
-        <h2>Experience</h2>
-        <ol class="timeline">
-          ${(doc.experience || []).map((e) => `
-            <li>
-              <span class="dot"></span>
-              <div class="when">${esc(e.year)}</div>
-              <h3>${esc(e.role)}${e.org ? ` <span class="org">· ${esc(e.org)}</span>` : ""}</h3>
-              <p>${esc(e.text)}</p>
-            </li>`).join("")}
-        </ol>
-      </section>`;
-    case "blog": return `
-      <section class="section reveal" id="blog">
-        <h2>Blog</h2>
-        ${(doc.blog || []).length ? `<div class="posts">${doc.blog.map((b) => `
-          <a class="post" href="${esc(b.url)}" target="_blank" rel="noopener">
-            <time>${esc(b.date)}</time>
-            <strong>${esc(b.title)}</strong>
-            <span class="arrow">→</span>
-          </a>`).join("")}</div>` : `<p class="muted">No posts yet.</p>`}
-      </section>`;
-    case "github": return doc.github?.show === false ? "" : `
-      <section class="section reveal" id="github">
-        <h2>GitHub</h2>
-        <p class="muted">${github?.total ? `${github.total} contributions in the last year` : ""}</p>
-        ${contributionSvg(github?.contributions)}
-        ${(github?.repos || []).length ? `<div class="repos">${github.repos.map((r) => `
-          <a class="repo" href="${esc(r.url)}" target="_blank" rel="noopener">
-            <strong>${esc(r.name)}</strong>
-            <span class="muted">${esc(r.description || "")}</span>
-            <span class="repo-meta">${r.language ? esc(r.language) + " · " : ""}★ ${r.stars}</span>
-          </a>`).join("")}</div>` : ""}
-      </section>`;
-    case "contact": return `
-      <section class="section reveal" id="contact">
-        <h2>Contact</h2>
-        <p>${esc(doc.contact.text)}</p>
-        ${doc.contact.location ? `<p class="muted">${esc(doc.contact.location)}</p>` : ""}
-        <div class="links big">
-          ${(doc.contact.links || []).map((l) => `<a class="pill" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("")}
-        </div>
-      </section>`;
-    default: return "";
-  }
-}
-
-export function renderPublic(doc, github, { preview = false } = {}) {
+function css(doc) {
   const f = doc.site.fonts;
-  const visible = (doc.sections || []).filter((s) => s.visible);
-  const nav = visible.map((s) => `<a href="#${esc(s.id)}" data-spy="${esc(s.id)}">${esc(s.name)}</a>`).join("");
-  const ordered = visible.map((s) => section(doc, s.id, github)).join("");
-  const custom = (doc.customHTML || []).map((b) => `
-    <section class="section custom reveal" id="custom-${esc(b.id)}">
-      ${b.title ? `<h2>${esc(b.title)}</h2>` : ""}
-      <div class="custom-html">${b.html || ""}</div>
-    </section>`).join("");
-
-  return `<!DOCTYPE html>
-<html lang="en" data-theme="dark">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${esc(doc.site.title)}</title>
-<meta name="description" content="${esc(doc.site.description)}">
-<meta name="theme-color" content="${esc(doc.site.colors.darkBg)}">
-<meta property="og:title" content="${esc(doc.site.title)}">
-<meta property="og:description" content="${esc(doc.site.description)}">
-${preview ? '<meta name="robots" content="noindex">' : ""}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-${f.url ? `<link href="${esc(f.url)}" rel="stylesheet">` : ""}
-<script>(function(){var t=localStorage.getItem("theme")||"dark";document.documentElement.dataset.theme=t;})();</script>
-<style>
+  return `
 :root {
   --accent: ${esc(doc.site.accent)};
   --bg: ${esc(doc.site.colors.darkBg)};
@@ -167,6 +44,7 @@ body {
   overflow-x: hidden;
   transition: background .4s, color .4s;
 }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 /* ---------- aurora background ---------- */
 .aurora { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .aurora i {
@@ -235,7 +113,7 @@ a { color: var(--accent); }
 @keyframes shine { to { background-position: 200% center; } }
 .tagline { color: var(--accent); font-weight: 600; margin-top: .5rem; font-size: 1.05rem; }
 .subtitle { color: var(--muted); margin-top: .4rem; max-width: 40ch; }
-.stats-row { display: flex; gap: 1.6rem; justify-content: center; margin-top: 1.8rem; }
+.stats-row { display: flex; gap: 1.6rem; justify-content: center; margin-top: 1.8rem; flex-wrap: wrap; }
 .stat b { display: block; font-size: 1.6rem; font-family: var(--heading); color: var(--text); }
 .stat span { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
 .cta-row { display: flex; gap: .7rem; justify-content: center; margin-top: 1.8rem; flex-wrap: wrap; }
@@ -309,6 +187,13 @@ a { color: var(--accent); }
 .post strong { flex: 1; font-size: .95rem; }
 .post .arrow { color: var(--accent); transition: transform .2s; }
 .post:hover .arrow { transform: translateX(4px); }
+/* ---------- article ---------- */
+.article { max-width: 720px; margin: 0 auto; padding: 7rem 1.25rem 3rem; }
+.article h1 { font-size: clamp(1.9rem, 6vw, 3rem); letter-spacing: -0.02em; margin-bottom: .5rem; }
+.article time { color: var(--muted); font-size: .85rem; }
+.article .body { margin-top: 1.8rem; display: grid; gap: 1rem; }
+.article .body p { line-height: 1.8; color: color-mix(in srgb, var(--text) 85%, transparent); }
+.article .back { margin-top: 2.5rem; display: inline-block; text-decoration: none; font-weight: 600; }
 /* ---------- github ---------- */
 .muted { color: var(--muted); font-size: .9rem; }
 .heatmap-scroll { overflow-x: auto; padding-bottom: .5rem; margin: .5rem 0 1rem; }
@@ -334,34 +219,180 @@ footer { text-align: center; padding: 2rem 1rem; color: var(--muted); font-size:
 /* ---------- reveal ---------- */
 .reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s cubic-bezier(.22,1,.36,1); }
 .reveal.in { opacity: 1; transform: none; }
+/* ---------- tablet ---------- */
 @media (min-width: 640px) {
   .projects { grid-template-columns: 1fr 1fr; }
   .repos { grid-template-columns: 1fr 1fr; }
   .section { padding: 3.5rem 0; }
 }
+@media (min-width: 768px) {
+  main { padding: 0 2rem 5rem; }
+  .nav-links a { font-size: .86rem; padding: .4rem .7rem; }
+}
+/* ---------- TV / very large screens ---------- */
+@media (min-width: 1600px) {
+  body { font-size: 19px; }
+  main { max-width: 1200px; }
+  .topnav { width: min(1000px, calc(100vw - 4rem)); }
+  .hero h1 { font-size: clamp(4rem, 7vw, 6rem); }
+  .projects { grid-template-columns: 1fr 1fr 1fr; }
+  .repos { grid-template-columns: 1fr 1fr; }
+  h2 { font-size: 1.7rem; }
+  .stat b { font-size: 2.2rem; }
+  .article { max-width: 900px; }
+}
+@media (min-width: 2200px) {
+  body { font-size: 22px; }
+  main { max-width: 1500px; }
+}
+/* ---------- touch devices ---------- */
+@media (pointer: coarse) {
+  .nav-links a, .theme-btn, .cta, .pill, .post { min-height: 44px; }
+  .nav-links a { display: inline-flex; align-items: center; }
+  .theme-btn { width: 44px; height: 44px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .reveal { opacity: 1; transform: none; }
 }
-${doc.customCSS || ""}
-</style>
-</head>
-<body>
-<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-<nav class="topnav">
+${doc.customCSS || ""}`;
+}
+
+function section(doc, id, github) {
+  switch (id) {
+    case "hero": return `
+      <section class="hero" id="hero">
+        <div class="hero-inner reveal">
+          ${doc.hero.avatar ? `<img class="avatar" src="${esc(doc.hero.avatar)}" alt="${esc(doc.hero.name)}" loading="lazy">` : ""}
+          <p class="hello">Hi, I'm</p>
+          <h1>${esc(doc.hero.name)}</h1>
+          <p class="tagline">${esc(doc.hero.tagline)}</p>
+          <p class="subtitle">${esc(doc.hero.subtitle)}</p>
+          <div class="stats-row">
+            <div class="stat"><b data-count="${(doc.projects || []).length}">0</b><span>Projects</span></div>
+            <div class="stat"><b data-count="${(doc.skills || []).length}">0</b><span>Skills</span></div>
+            ${github ? `<div class="stat"><b data-count="${github.total || 0}">0</b><span>Contributions</span></div>` : ""}
+          </div>
+          <div class="cta-row">
+            <a class="cta" href="#projects">View my work</a>
+            <a class="cta ghost" href="#contact">Get in touch</a>
+          </div>
+        </div>
+        <a class="scroll-hint" href="#about" aria-label="Scroll down">⌄</a>
+      </section>`;
+    case "about": return `
+      <section class="section reveal" id="about">
+        <h2>About</h2>
+        <p class="about-text">${esc(doc.about.text)}</p>
+      </section>`;
+    case "skills": return `
+      <section class="section reveal" id="skills">
+        <h2>Skills</h2>
+        <ul class="chips">${(doc.skills || []).map((s) => `<li>${esc(s.name)}</li>`).join("")}</ul>
+      </section>`;
+    case "projects": return `
+      <section class="section reveal" id="projects">
+        <h2>Projects</h2>
+        <div class="projects">
+          ${(doc.projects || []).map((p) => `
+            <article class="card project tilt">
+              ${p.image ? `<div class="project-img"><img src="${esc(p.image)}" alt="${esc(p.title)}" loading="lazy"></div>` : ""}
+              <div class="project-body">
+                <h3>${esc(p.title)}</h3>
+                <p>${esc(p.description)}</p>
+                ${(p.tags || []).length ? `<ul class="tags">${p.tags.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+                <div class="links">
+                  ${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">Live &rarr;</a>` : ""}
+                  ${p.repo ? `<a href="${esc(p.repo)}" target="_blank" rel="noopener">Code &rarr;</a>` : ""}
+                </div>
+              </div>
+            </article>`).join("")}
+        </div>
+      </section>`;
+    case "experience": return `
+      <section class="section reveal" id="experience">
+        <h2>Experience</h2>
+        <ol class="timeline">
+          ${(doc.experience || []).map((e) => `
+            <li>
+              <span class="dot"></span>
+              <div class="when">${esc(e.year)}</div>
+              <h3>${esc(e.role)}${e.org ? ` <span class="org">· ${esc(e.org)}</span>` : ""}</h3>
+              <p>${esc(e.text)}</p>
+            </li>`).join("")}
+        </ol>
+      </section>`;
+    case "blog": return `
+      <section class="section reveal" id="blog">
+        <h2>Blog</h2>
+        ${(doc.blog || []).length ? `<div class="posts">${doc.blog.map((b) => {
+          const href = b.url ? b.url : `/blog/${encodeURIComponent(b.slug || b.id || "")}`;
+          const external = !!b.url;
+          return `
+          <a class="post" href="${esc(href)}" ${external ? 'target="_blank" rel="noopener"' : ""}>
+            <time>${esc(b.date)}</time>
+            <strong>${esc(b.title)}</strong>
+            <span class="arrow">→</span>
+          </a>`;
+        }).join("")}</div>` : `<p class="muted">No posts yet.</p>`}
+      </section>`;
+    case "github": return doc.github?.show === false ? "" : `
+      <section class="section reveal" id="github">
+        <h2>GitHub</h2>
+        <p class="muted">${github?.total ? `${github.total} contributions in the last year` : ""}</p>
+        ${contributionSvg(github?.contributions)}
+        ${(github?.repos || []).length ? `<div class="repos">${github.repos.map((r) => `
+          <a class="repo" href="${esc(r.url)}" target="_blank" rel="noopener">
+            <strong>${esc(r.name)}</strong>
+            <span class="muted">${esc(r.description || "")}</span>
+            <span class="repo-meta">${r.language ? esc(r.language) + " · " : ""}★ ${r.stars}</span>
+          </a>`).join("")}</div>` : ""}
+      </section>`;
+    case "contact": return `
+      <section class="section reveal" id="contact">
+        <h2>Contact</h2>
+        <p>${esc(doc.contact.text)}</p>
+        ${doc.contact.location ? `<p class="muted">${esc(doc.contact.location)}</p>` : ""}
+        <div class="links big">
+          ${(doc.contact.links || []).map((l) => `<a class="pill" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("")}
+        </div>
+      </section>`;
+    default: return "";
+  }
+}
+
+function navHtml(doc) {
+  const nav = (doc.sections || []).filter((s) => s.visible)
+    .map((s) => `<a href="#${esc(s.id)}" data-spy="${esc(s.id)}">${esc(s.name)}</a>`).join("");
+  return `<nav class="topnav">
   <span class="brand">${esc(doc.hero.name.split(" ")[0])}<em>.</em></span>
   <div class="nav-links">${nav}</div>
   <button class="theme-btn" id="themeToggle" aria-label="Toggle light/dark mode">◐</button>
-</nav>
-<main>
-${ordered}
-${custom}
-</main>
-<footer>© ${new Date().getFullYear()} ${esc(doc.hero.name)}</footer>
-<button class="to-top" id="toTop" aria-label="Back to top">↑</button>
-<script>
+</nav>`;
+}
+
+function head(doc, { preview = false } = {}) {
+  const f = doc.site.fonts;
+  return `<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(doc.site.title)}</title>
+<meta name="description" content="${esc(doc.site.description)}">
+<meta name="theme-color" content="${esc(doc.site.colors.darkBg)}">
+<meta property="og:title" content="${esc(doc.site.title)}">
+<meta property="og:description" content="${esc(doc.site.description)}">
+${preview ? '<meta name="robots" content="noindex">' : ""}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+${f.url ? `<link href="${esc(f.url)}" rel="stylesheet">` : ""}
+<script>(function(){var t=localStorage.getItem("theme")||"dark";document.documentElement.dataset.theme=t;})();</script>
+<style>${css(doc)}</style>
+</head>`;
+}
+
+function mainScript() {
+  return `<script>
 (function(){
-  // theme toggle (dark by default)
   var root = document.documentElement;
   var btn = document.getElementById("themeToggle");
   function paint() { btn.textContent = root.dataset.theme === "dark" ? "☀" : "☾"; }
@@ -372,7 +403,6 @@ ${custom}
     paint();
   });
 
-  // reveal on scroll
   var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!reduced && "IntersectionObserver" in window) {
     var io = new IntersectionObserver(function(entries){
@@ -383,7 +413,6 @@ ${custom}
     document.querySelectorAll(".reveal").forEach(function(el){ el.classList.add("in"); });
   }
 
-  // count-up stats
   function animate(el){
     var target = parseInt(el.dataset.count || "0", 10), start = null;
     function frame(ts){
@@ -403,7 +432,6 @@ ${custom}
     document.querySelectorAll("[data-count]").forEach(function(el){ el.textContent = el.dataset.count; });
   }
 
-  // scrollspy + back to top
   var links = Array.prototype.slice.call(document.querySelectorAll(".nav-links a[data-spy]"));
   var toTop = document.getElementById("toTop");
   var sections = links.map(function(a){ return document.getElementById(a.dataset.spy); }).filter(Boolean);
@@ -412,13 +440,12 @@ ${custom}
     var current = sections[0];
     sections.forEach(function(s){ if (s.offsetTop <= y) current = s; });
     links.forEach(function(a){ a.classList.toggle("active", current && a.dataset.spy === current.id); });
-    toTop.classList.toggle("show", window.scrollY > innerHeight * .6);
+    if (toTop) toTop.classList.toggle("show", window.scrollY > innerHeight * .6);
   }
   addEventListener("scroll", onScroll, { passive: true });
   onScroll();
-  toTop.addEventListener("click", function(){ scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }); });
+  if (toTop) toTop.addEventListener("click", function(){ scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }); });
 
-  // subtle tilt on project cards (pointer devices only)
   if (!reduced && matchMedia("(hover: hover)").matches) {
     document.querySelectorAll(".tilt").forEach(function(card){
       card.addEventListener("mousemove", function(e){
@@ -431,7 +458,54 @@ ${custom}
     });
   }
 })();
-</script>
+</script>`;
+}
+
+export function renderPublic(doc, github, { preview = false } = {}) {
+  const visible = (doc.sections || []).filter((s) => s.visible);
+  const ordered = visible.map((s) => section(doc, s.id, github)).join("");
+  const custom = (doc.customHTML || []).map((b) => `
+    <section class="section custom reveal" id="custom-${esc(b.id)}">
+      ${b.title ? `<h2>${esc(b.title)}</h2>` : ""}
+      <div class="custom-html">${b.html || ""}</div>
+    </section>`).join("");
+
+  return `<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+${head(doc, { preview })}
+<body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+${navHtml(doc)}
+<main>
+${ordered}
+${custom}
+</main>
+<footer>© ${new Date().getFullYear()} ${esc(doc.hero.name)}</footer>
+<button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+${mainScript()}
+</body>
+</html>`;
+}
+
+// Single blog post page.
+export function renderPost(doc, post, { preview = false } = {}) {
+  const paragraphs = String(post.content || "").split(/\n\s*\n/).filter(Boolean);
+  return `<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+${head(doc, { preview })}
+<body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+${navHtml(doc)}
+<article class="article reveal in">
+  <h1>${esc(post.title)}</h1>
+  <time>${esc(post.date)}</time>
+  <div class="body">
+    ${paragraphs.length ? paragraphs.map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("") : `<p class="muted">This post is empty.</p>`}
+  </div>
+  <a class="back" href="/">← Back home</a>
+</article>
+<footer>© ${new Date().getFullYear()} ${esc(doc.hero.name)}</footer>
+${mainScript()}
 </body>
 </html>`;
 }

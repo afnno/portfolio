@@ -1,6 +1,6 @@
 // Portfolio Worker: public site + admin API on one deployment.
 import { DEFAULT_DOC, mergeDefaults } from "./defaults.js";
-import { renderPublic, esc } from "./public.js";
+import { renderPublic, renderPost } from "./public.js";
 import { getGithub } from "./github.js";
 import {
   checkPassword, createSessionCookie, clearSessionCookie, getSession, csrfFor, checkCsrf,
@@ -76,6 +76,14 @@ async function route(request, env, url, isAdminHost) {
     const ghSection = doc.sections.find((s) => s.id === "github");
     const github = ghSection?.visible && doc.github?.show !== false ? await getGithub(env) : null;
     return html(renderPublic(doc, github, { preview: !!session }));
+  }
+
+  if (path.startsWith("/blog/") && method === "GET") {
+    const slug = decodeURIComponent(path.slice(6).replace(/\/$/, ""));
+    const doc = await readDoc(env, "published");
+    const post = (doc.blog || []).find((b) => b.slug === slug || b.id === slug);
+    if (!post) return new Response("Not found", { status: 404 });
+    return html(renderPost(doc, post));
   }
 
   return new Response("Not found", { status: 404 });

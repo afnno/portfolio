@@ -117,9 +117,12 @@ export const DEFAULT_DOC = {
   ],
   blog: [
     {
+      id: "hello",
       title: "Hello world",
       date: "2026-01-01",
-      url: "https://afnano.com"
+      slug: "hello-world",
+      url: "",
+      content: "Welcome to my blog!\n\nThis is my first post. I'll write here about the things I build, the tools I use and what I learn along the way."
     }
   ],
   github: { show: true },
@@ -136,7 +139,7 @@ export const DEFAULT_DOC = {
     ]
   },
   sections: [
-    { id: "hero", name: "Hero", visible: true },
+    { id: "hero", name: "Home", visible: true },
     { id: "about", name: "About", visible: true },
     { id: "skills", name: "Skills", visible: true },
     { id: "projects", name: "Projects", visible: true },

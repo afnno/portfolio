@@ -439,13 +439,23 @@ function content() {
   </div>
   <div class="panel">
     <h2>Blog posts</h2>
+    <p class="muted">Posts with a URL open the external link; posts without one open at /blog/&lt;slug&gt; on your site.</p>
     <div class="stack">
       ${(d.blog || []).map((b, i) => `
-        <div class="row">
-          <input type="date" data-path="blog.${i}.date" value="${esc(b.date)}" style="max-width:150px">
-          <input type="text" placeholder="Title" data-path="blog.${i}.title" value="${esc(b.title)}">
-          <input type="url" placeholder="URL" data-path="blog.${i}.url" value="${esc(b.url)}">
-          <button class="danger small" data-action="remove-post" data-index="${i}">✕</button>
+        <div class="item-card">
+          <div class="row spread">
+            <strong>Post ${i + 1}</strong>
+            <button class="danger small" data-action="remove-post" data-index="${i}">Delete</button>
+          </div>
+          <div class="row">
+            <input type="date" data-path="blog.${i}.date" value="${esc(b.date)}" style="max-width:150px">
+            <input type="text" placeholder="Title" data-path="blog.${i}.title" value="${esc(b.title)}">
+          </div>
+          <div class="grid two">
+            <label>Slug<input type="text" data-path="blog.${i}.slug" value="${esc(b.slug || "")}" placeholder="my-post"></label>
+            <label>External URL (optional)<input type="url" data-path="blog.${i}.url" value="${esc(b.url || "")}"></label>
+          </div>
+          <label>Content (blank line = new paragraph)<textarea data-path="blog.${i}.content" rows="5">${esc(b.content || "")}</textarea></label>
         </div>`).join("")}
       <button data-action="add-post">+ Add post</button>
     </div>
@@ -665,7 +675,7 @@ $("#main").addEventListener("click", async (e) => {
     case "remove-html": d.customHTML.splice(i, 1); renderTab(); break;
     case "add-exp": d.experience.push({ year: "", role: "New role", org: "", text: "" }); renderTab(); break;
     case "remove-exp": d.experience.splice(i, 1); renderTab(); break;
-    case "add-post": d.blog.push({ title: "New post", date: new Date().toISOString().slice(0, 10), url: "https://" }); renderTab(); break;
+    case "add-post": d.blog.push({ id: "b" + Date.now(), title: "New post", date: new Date().toISOString().slice(0, 10), slug: "new-post", url: "", content: "" }); renderTab(); break;
     case "remove-post": d.blog.splice(i, 1); renderTab(); break;
     case "preview-code": {
       const frame = $("#codePreview");
