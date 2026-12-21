@@ -2,7 +2,7 @@
 export const DEFAULT_DOC = {
   site: {
     title: "Afnan Omer - Developer & Builder",
-    description: "Personal portfolio of Afnan Omer - developer, builder, and lifelong learner.",
+    description: "Personal portfolio of Afnan Omer - student developer from Riga, Latvia. Projects, skills and more.",
     accent: "#818cf8",
     colors: {
       lightBg: "#f8fafc",
@@ -20,37 +20,98 @@ export const DEFAULT_DOC = {
   },
   hero: {
     name: "Afnan Omer",
-    tagline: "Developer & builder",
-    subtitle: "I build fast, useful things for the web.",
+    tagline: "Student • Developer • Designer",
+    subtitle: "Learning to Develop and Create with Imagination",
     avatar: ""
   },
   about: {
-    text: "Hi, I'm Afnan Omer. I'm a developer who loves building practical tools and delightful interfaces. I spend my days writing code, tinkering with self-hosted infrastructure, and learning something new every week."
+    text: "I'm a passionate student developer studying Information Systems at RNU in Riga, Latvia. I also completed auxiliary courses in India on ASP.NET and Python programming. I love turning ideas into clean, useful web experiences - and I learn something new every week."
   },
   skills: [
+    { name: "HTML5" },
+    { name: "CSS3" },
     { name: "JavaScript" },
-    { name: "Cloudflare Workers" },
-    { name: "Node.js" },
-    { name: "Linux" },
-    { name: "Docker" },
-    { name: "SQL" }
+    { name: "TypeScript" },
+    { name: "Python" },
+    { name: "MySQL" },
+    { name: "ASP.NET" },
+    { name: "Shopify" },
+    { name: "Next.js" },
+    { name: "Git" }
   ],
   projects: [
     {
-      id: "p1",
+      id: "zarine",
+      title: "E-Commerce Zarine",
+      description: "Full-stack e-commerce solution with cart, payments and admin dashboard.",
+      url: "https://zarine.in/",
+      repo: "",
+      image: "",
+      tags: ["Shopify", "MySQL"]
+    },
+    {
+      id: "studypro",
+      title: "Abroad Study Program",
+      description: "Business solution for managing international student exchanges, built with basic web technologies.",
+      url: "https://studypro.co.in/",
+      repo: "",
+      image: "",
+      tags: ["HTML", "CSS", "JS"]
+    },
+    {
+      id: "launchpad",
+      title: "Launchpad AI",
+      description: "Mini-project exploring AI tooling.",
+      url: "",
+      repo: "https://github.com/afnno/launchpad-ai",
+      image: "",
+      tags: ["JavaScript"]
+    },
+    {
+      id: "moonlight",
+      title: "Moonlight",
+      description: "A TypeScript project.",
+      url: "",
+      repo: "https://github.com/afnno/moonlight",
+      image: "",
+      tags: ["TypeScript"]
+    },
+    {
+      id: "homeserver",
       title: "Homeserver",
-      description: "A self-hosted home lab running Nextcloud, Gitea and more on Debian.",
+      description: "Self-hosted home lab running Nextcloud, Gitea, AdGuard and more on Debian.",
       url: "",
       repo: "https://github.com/afnno",
       image: "",
       tags: ["Docker", "Linux", "Self-hosting"]
+    },
+    {
+      id: "portfolio",
+      title: "Portfolio",
+      description: "This site: Cloudflare Workers + D1 + KV with an admin panel.",
+      url: "https://afnano.com",
+      repo: "https://github.com/afnno/portfolio",
+      image: "",
+      tags: ["Cloudflare Workers", "D1", "KV"]
     }
   ],
   experience: [
     {
-      year: "2024 - now",
-      role: "Freelance developer",
-      org: "Self-employed",
+      year: "present",
+      role: "Information Systems student",
+      org: "RNU · Riga, Latvia",
+      text: "Studying Information Systems."
+    },
+    {
+      year: "",
+      role: "Auxiliary courses",
+      org: "India",
+      text: "ASP.NET and Python programming."
+    },
+    {
+      year: "",
+      role: "Developer & designer",
+      org: "Freelance",
       text: "Building web apps and tools for clients."
     }
   ],
@@ -63,12 +124,15 @@ export const DEFAULT_DOC = {
   ],
   github: { show: true },
   contact: {
-    email: "hello@afnano.com",
-    location: "",
-    text: "Want to collaborate or just say hi? My inbox is open.",
+    email: "contact@afnano.com",
+    location: "Riga, Latvia",
+    text: "Connect with me for enquiries or anything else.",
     links: [
-      { label: "GitHub", url: "https://github.com/afnno" },
-      { label: "Email", url: "mailto:hello@afnano.com" }
+      { label: "GitHub", url: "https://github.com/afnno/" },
+      { label: "LinkedIn", url: "https://lv.linkedin.com/in/afnan-omer-b57ab522a" },
+      { label: "X", url: "https://x.com/afnomr/" },
+      { label: "Instagram", url: "https://www.instagram.com/affnno/" },
+      { label: "Email", url: "mailto:contact@afnano.com" }
     ]
   },
   sections: [
