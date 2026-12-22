@@ -41,6 +41,15 @@ export const DEFAULT_DOC = {
   ],
   projects: [
     {
+      id: "afnotop",
+      title: "afno.top - Browser Tools",
+      description: "Free PDF tools and an AI background remover that run entirely in the browser - files never leave your device.",
+      url: "https://afno.top",
+      repo: "https://github.com/afnno/afnotop",
+      image: "",
+      tags: ["JavaScript", "Cloudflare Workers", "WebAssembly"]
+    },
+    {
       id: "zarine",
       title: "E-Commerce Zarine",
       description: "Full-stack e-commerce solution with cart, payments and admin dashboard.",
