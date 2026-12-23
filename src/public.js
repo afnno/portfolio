@@ -1,5 +1,4 @@
 // Public site rendering.
-import { contributionSvg } from "./github.js";
 
 export function esc(s = "") {
   return String(s)
@@ -392,14 +391,9 @@ function section(doc, id, github) {
     case "github": return doc.github?.show === false ? "" : `
       <section class="section reveal" id="github">
         <h2>GitHub</h2>
-        <p class="muted">${github?.total ? `${github.total} contributions in the last year` : ""}</p>
-        ${contributionSvg(github?.contributions)}
-        ${(github?.repos || []).length ? `<div class="repos">${github.repos.map((r) => `
-          <a class="repo" href="${esc(r.url)}" target="_blank" rel="noopener">
-            <strong>${esc(r.name)}</strong>
-            <span class="muted">${esc(r.description || "")}</span>
-            <span class="repo-meta">${r.language ? esc(r.language) + " · " : ""}★ ${r.stars}</span>
-          </a>`).join("")}</div>` : ""}
+        <p class="muted" id="ghTotal"></p>
+        <div id="ghHeatmap"></div>
+        <div class="repos" id="ghRepos"></div>
       </section>`;
     case "contact": return `
       <section class="section reveal" id="contact">
@@ -435,17 +429,39 @@ function navHtml(doc) {
 </nav>`;
 }
 
-function head(doc, { preview = false, title = "" } = {}) {
+function head(doc, { preview = false, title = "", canonical = "", noindex = false } = {}) {
   const f = doc.site.fonts;
+  const canon = canonical || "https://afnano.com/";
+  const sameAs = (doc.contact?.links || []).map((l) => l.url).filter((u) => /^https?:\/\//.test(u));
+  const ld = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: doc.hero.name,
+    alternateName: ["afnano", "Afnan"],
+    url: "https://afnano.com",
+    image: "https://afnano.com/",
+    jobTitle: doc.hero.tagline,
+    description: doc.site.description,
+    knowsAbout: (doc.skills || []).map((s) => s.name),
+    sameAs
+  }).replace(/</g, "\\u003c");
   return `<head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${esc(title || doc.site.title)}</title>
 <meta name="description" content="${esc(doc.site.description)}">
 <meta name="theme-color" content="${esc(doc.site.colors.darkBg)}">
-<meta property="og:title" content="${esc(doc.site.title)}">
+${preview || noindex ? '<meta name="robots" content="noindex, nofollow">' : '<meta name="robots" content="index, follow">'}
+<link rel="canonical" href="${esc(canon)}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="${esc(canon)}">
+<meta property="og:site_name" content="${esc(doc.hero.name)}">
+<meta property="og:title" content="${esc(title || doc.site.title)}">
 <meta property="og:description" content="${esc(doc.site.description)}">
-${preview ? '<meta name="robots" content="noindex">' : ""}
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="${esc(title || doc.site.title)}">
+<meta name="twitter:description" content="${esc(doc.site.description)}">
+<script type="application/ld+json">${ld}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 ${f.url ? `<link href="${esc(f.url)}" rel="stylesheet">` : ""}
@@ -522,8 +538,37 @@ function mainScript() {
     });
   }
 
-  var form = document.getElementById("contactForm");
-  if (form) {
+  // GitHub data: loaded in the browser after the page renders.
+  var ghHeat = document.getElementById("ghHeatmap");
+  if (ghHeat) {
+    var ghEsc = function (s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); };
+    var heatmap = function (contributions) {
+      if (!contributions || !contributions.length) return "";
+      var cell = 11, gap = 3, rects = "";
+      var colors = ["var(--gh-0)", "var(--gh-1)", "var(--gh-2)", "var(--gh-3)", "var(--gh-4)"];
+      contributions.forEach(function (week, x) {
+        week.forEach(function (day, y) {
+          var lvl = day.count === 0 ? 0 : day.count < 2 ? 1 : day.count < 5 ? 2 : day.count < 9 ? 3 : 4;
+          rects += '<rect x="' + (x * (cell + gap)) + '" y="' + (y * (cell + gap)) + '" width="' + cell + '" height="' + cell + '" rx="2" fill="' + colors[lvl] + '"><title>' + ghEsc(day.date) + ": " + day.count + "</title></rect>";
+        });
+      });
+      var w = contributions.length * (cell + gap), h = 7 * (cell + gap);
+      return '<div class="heatmap-scroll"><svg viewBox="0 0 ' + w + " " + h + '" width="' + w + '" height="' + h + '" role="img" aria-label="GitHub contribution graph">' + rects + "</svg></div>";
+    };
+    fetch("/api/github").then(function (r) { return r.json(); }).then(function (d) {
+      var totalEl = document.getElementById("ghTotal");
+      if (totalEl && d.total) totalEl.textContent = d.total + " contributions in the last year";
+      ghHeat.innerHTML = heatmap(d.contributions);
+      var repos = document.getElementById("ghRepos");
+      if (repos) {
+        repos.innerHTML = (d.repos || []).map(function (r) {
+          return '<a class="repo" href="' + ghEsc(r.url) + '" target="_blank" rel="noopener"><strong>' + ghEsc(r.name) + '</strong><span class="muted">' + ghEsc(r.description || "") + '</span><span class="repo-meta">' + (r.language ? ghEsc(r.language) + " · " : "") + "★ " + r.stars + "</span></a>";
+        }).join("");
+      }
+    }).catch(function () {});
+  }
+
+  var form = document.getElementById("contactForm");if (form) {
     form.addEventListener("submit", async function(e){
       e.preventDefault();
       var status = document.getElementById("formStatus");
@@ -544,9 +589,9 @@ function mainScript() {
 </script>`;
 }
 
-export function renderPublic(doc, github, { preview = false } = {}) {
+export function renderPublic(doc, { preview = false } = {}) {
   const visible = (doc.sections || []).filter((s) => s.visible);
-  const ordered = visible.map((s) => section(doc, s.id, github)).join("");
+  const ordered = visible.map((s) => section(doc, s.id)).join("");
   const custom = (doc.customHTML || []).map((b) => `
     <section class="section custom reveal" id="custom-${esc(b.id)}">
       ${b.title ? `<h2>${esc(b.title)}</h2>` : ""}
@@ -574,7 +619,7 @@ ${mainScript()}
 export function renderPost(doc, post, { preview = false } = {}) {  const paragraphs = String(post.content || "").split(/\n\s*\n/).filter(Boolean);
   return `<!DOCTYPE html>
 <html lang="en" data-theme="dark">
-${head(doc, { preview })}
+${head(doc, { preview, title: `${post.title} - ${doc.hero.name}`, canonical: `https://afnano.com/blog/${encodeURIComponent(post.slug || post.id || "")}` })}
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 ${navHtml(doc)}
@@ -639,7 +684,7 @@ export function renderError(doc, status = 404, { preview = false } = {}) {
   const joke = info.jokes[Math.floor(Math.random() * info.jokes.length)];
   return `<!DOCTYPE html>
 <html lang="en" data-theme="dark">
-${head(doc, { preview })}
+${head(doc, { preview, title: `${status} - ${info.title}`, noindex: true })}
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <button class="theme-btn error-theme" id="themeToggle" aria-label="Toggle light/dark mode">◐</button>

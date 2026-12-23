@@ -47,26 +47,9 @@ export default {
       "frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     );
     if (isAdminHost) out.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
-    return await maybeGzip(request, out);
+    return out;
   }
 };
-
-// Gzip text responses - Workers do not compress automatically.
-const COMPRESSIBLE = /^(text\/|application\/json|application\/javascript|application\/xml)/;
-async function maybeGzip(request, response) {
-  const type = response.headers.get("Content-Type") || "";
-  if (!COMPRESSIBLE.test(type)) return response;
-  if (!/gzip/.test(request.headers.get("Accept-Encoding") || "")) return response;
-  if (!response.body) return response;
-  const body = await response.arrayBuffer();
-  if (body.byteLength < 1024) return new Response(body, response);
-  const stream = new Blob([body]).stream().pipeThrough(new CompressionStream("gzip"));
-  const headers = new Headers(response.headers);
-  headers.set("Content-Encoding", "gzip");
-  headers.append("Vary", "Accept-Encoding");
-  headers.delete("Content-Length");
-  return new Response(stream, { status: response.status, headers });
-}
 
 async function route(request, env, url, isAdminHost) {
   const path = url.pathname;
@@ -98,8 +81,7 @@ async function route(request, env, url, isAdminHost) {
       const session = await getSession(request, env);
       if (!session) return redirect("/");
       const doc = await readDoc(env, "draft");
-      const github = await getGithub(env);
-      return html(renderPublic(doc, github, { preview: true }));
+      return html(renderPublic(doc, { preview: true }));
     }
     if (path === "/" || path === "/admin" || path === "/admin/") {
       return new Response(adminPage(), {
@@ -121,19 +103,23 @@ async function route(request, env, url, isAdminHost) {
     return new Response(`User-agent: *\nAllow: /\nSitemap: https://afnano.com/sitemap.xml\n`, { headers: { "Content-Type": "text/plain" } });
   }
   if (path === "/sitemap.xml") {
-    return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://afnano.com/</loc></url></urlset>`, { headers: { "Content-Type": "application/xml" } });
+    const doc = await readDoc(env, "published");
+    const urls = [
+      "https://afnano.com/",
+      ...(doc.blog || []).filter((b) => !b.url && (b.slug || b.id)).map((b) => `https://afnano.com/blog/${encodeURIComponent(b.slug || b.id)}`)
+    ];
+    const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${u}</loc></url>`).join("")}</urlset>`;
+    return new Response(body, { headers: { "Content-Type": "application/xml" } });
+  }
+  // IndexNow key verification file
+  if (path === "/7f3c9e1d4b8a62f05d9c1e7a3b6f2d84.txt") {
+    return new Response("7f3c9e1d4b8a62f05d9c1e7a3b6f2d84", { headers: { "Content-Type": "text/plain" } });
   }
   if (path === "/" && method !== "GET") return errorResponse(env, 405);
   if ((path === "/" || path === "/index.html") && method === "GET") {
     const session = url.searchParams.get("preview") === "1" ? await getSession(request, env) : null;
-    // Read content and GitHub data in parallel to cut time-to-first-byte.
-    const [doc, githubRaw] = await Promise.all([
-      readDoc(env, session ? "draft" : "published"),
-      getGithub(env)
-    ]);
-    const ghSection = doc.sections.find((s) => s.id === "github");
-    const github = ghSection?.visible && doc.github?.show !== false ? githubRaw : null;
-    return html(renderPublic(doc, github, { preview: !!session }));
+    const doc = await readDoc(env, session ? "draft" : "published");
+    return html(renderPublic(doc, { preview: !!session }));
   }
 
   if (path.startsWith("/blog/") && method === "GET") {
@@ -179,6 +165,12 @@ async function api(request, env, url) {
     const session = await getSession(request, env);
     if (!session) return json({ authed: false });
     return json({ authed: true, csrf: await csrfFor(env, session) });
+  }
+
+  // Public: GitHub data (public info only) - fetched by the browser after page load.
+  if (path === "/api/github" && method === "GET") {
+    const data = await getGithub(env);
+    return json(data, 200, { "Cache-Control": "public, max-age=300" });
   }
 
   if (path === "/api/logout" && method === "POST") {
@@ -287,9 +279,6 @@ async function api(request, env, url) {
       const id = crypto.randomUUID().replace(/-/g, "");
       await env.KV.put(`img:${id}`, buf, { metadata: { type } });
       return json({ url: `/img/${id}` });
-    }
-    case "GET /api/github": {
-      return json(await getGithub(env));
     }
     case "GET /api/messages": {
       const rows = await env.DB.prepare(
