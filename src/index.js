@@ -47,9 +47,26 @@ export default {
       "frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     );
     if (isAdminHost) out.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
-    return out;
+    return await maybeGzip(request, out);
   }
 };
+
+// Gzip text responses - Workers do not compress automatically.
+const COMPRESSIBLE = /^(text\/|application\/json|application\/javascript|application\/xml)/;
+async function maybeGzip(request, response) {
+  const type = response.headers.get("Content-Type") || "";
+  if (!COMPRESSIBLE.test(type)) return response;
+  if (!/gzip/.test(request.headers.get("Accept-Encoding") || "")) return response;
+  if (!response.body) return response;
+  const body = await response.arrayBuffer();
+  if (body.byteLength < 1024) return new Response(body, response);
+  const stream = new Blob([body]).stream().pipeThrough(new CompressionStream("gzip"));
+  const headers = new Headers(response.headers);
+  headers.set("Content-Encoding", "gzip");
+  headers.append("Vary", "Accept-Encoding");
+  headers.delete("Content-Length");
+  return new Response(stream, { status: response.status, headers });
+}
 
 async function route(request, env, url, isAdminHost) {
   const path = url.pathname;
@@ -108,11 +125,14 @@ async function route(request, env, url, isAdminHost) {
   }
   if (path === "/" && method !== "GET") return errorResponse(env, 405);
   if ((path === "/" || path === "/index.html") && method === "GET") {
-    let doc;
     const session = url.searchParams.get("preview") === "1" ? await getSession(request, env) : null;
-    doc = await readDoc(env, session ? "draft" : "published");
+    // Read content and GitHub data in parallel to cut time-to-first-byte.
+    const [doc, githubRaw] = await Promise.all([
+      readDoc(env, session ? "draft" : "published"),
+      getGithub(env)
+    ]);
     const ghSection = doc.sections.find((s) => s.id === "github");
-    const github = ghSection?.visible && doc.github?.show !== false ? await getGithub(env) : null;
+    const github = ghSection?.visible && doc.github?.show !== false ? githubRaw : null;
     return html(renderPublic(doc, github, { preview: !!session }));
   }
 
