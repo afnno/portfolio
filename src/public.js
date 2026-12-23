@@ -260,6 +260,18 @@ footer { text-align: center; padding: 2rem 1rem; color: var(--muted); font-size:
 @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .error-actions { display: flex; gap: .7rem; margin-top: .8rem; flex-wrap: wrap; justify-content: center; }
 .error-theme { position: fixed; top: 1rem; right: 1rem; z-index: 50; }
+/* ---------- social page ---------- */
+.error-theme { position: fixed; top: 1rem; right: 1rem; z-index: 50; }
+.social-page { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 5rem 1.2rem 3rem; text-align: center; }
+.social-avatar { width: 96px; height: 96px; border-radius: 50%; border: 3px solid var(--accent); box-shadow: 0 0 40px var(--glow); object-fit: cover; margin-bottom: 1rem; }
+.social-initials { width: 96px; height: 96px; border-radius: 50%; border: 3px solid var(--accent); box-shadow: 0 0 40px var(--glow); display: grid; place-items: center; font-family: var(--heading); font-size: 2.2rem; font-weight: 700; color: var(--accent); margin-bottom: 1rem; background: var(--card); }
+.social-page h1 { font-size: clamp(1.8rem, 7vw, 2.6rem); letter-spacing: -.03em; }
+.social-page .tagline { margin-top: .3rem; }
+.social-links { display: grid; gap: .6rem; width: min(420px, 100%); margin-top: 1.6rem; }
+.social-link { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .8rem 1.1rem; border-radius: 14px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-weight: 600; transition: transform .18s, border-color .18s, color .18s; }
+.social-link:hover { transform: translateY(-2px); border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.social-link .label { display: flex; align-items: center; gap: .6rem; }
+.social-link .arrow { color: var(--accent); }
 /* ---------- tablet ---------- */
 @media (min-width: 640px) {
   .projects { grid-template-columns: 1fr 1fr; }
@@ -423,12 +435,12 @@ function navHtml(doc) {
 </nav>`;
 }
 
-function head(doc, { preview = false } = {}) {
+function head(doc, { preview = false, title = "" } = {}) {
   const f = doc.site.fonts;
   return `<head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${esc(doc.site.title)}</title>
+<title>${esc(title || doc.site.title)}</title>
 <meta name="description" content="${esc(doc.site.description)}">
 <meta name="theme-color" content="${esc(doc.site.colors.darkBg)}">
 <meta property="og:title" content="${esc(doc.site.title)}">
@@ -580,7 +592,36 @@ ${mainScript()}
 </html>`;
 }
 
-// ---------- error pages ----------
+// Social links page (social.afnano.com) - links are edited in the admin panel.
+const SOCIAL_ICONS = { github: "🐙", linkedin: "💼", x: "✖️", twitter: "✖️", instagram: "📸", email: "✉️", youtube: "▶️", tiktok: "🎵", facebook: "📘", discord: "💬" };
+
+export function renderSocial(doc) {
+  const links = doc.contact?.links || [];
+  const icon = (label) => SOCIAL_ICONS[String(label).toLowerCase()] || "🔗";
+  const initials = (doc.hero.name || "?").split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+  return `<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+${head(doc, { title: `Links - ${doc.hero.name}` })}
+<body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<button class="theme-btn error-theme" id="themeToggle" aria-label="Toggle light/dark mode">◐</button>
+<main class="social-page">
+  ${doc.hero.avatar ? `<img class="social-avatar" src="${esc(doc.hero.avatar)}" alt="${esc(doc.hero.name)}">` : `<div class="social-initials">${esc(initials)}</div>`}
+  <h1>${esc(doc.hero.name)}</h1>
+  <p class="tagline">${esc(doc.hero.tagline)}</p>
+  <div class="social-links">
+    ${links.map((l) => `
+      <a class="social-link" href="${esc(l.url)}" target="_blank" rel="noopener">
+        <span class="label"><span>${icon(l.label)}</span>${esc(l.label)}</span>
+        <span class="arrow">→</span>
+      </a>`).join("")}
+  </div>
+</main>
+<footer>© ${new Date().getFullYear()} ${esc(doc.hero.name)} · <a href="https://afnano.com">afnano.com</a></footer>
+${mainScript()}
+</body>
+</html>`;
+}
 const ERROR_INFO = {
   400: { title: "Bad Request", emoji: "🤨", jokes: ["The page didn't understand a word you said.", "That request was grammatically illegal."] },
   401: { title: "Unauthorized", emoji: "🕵️", jokes: ["Who goes there? (Hint: not you, yet.)", "This page requires a secret handshake."] },

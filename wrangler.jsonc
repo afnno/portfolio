@@ -7,7 +7,8 @@
   "workers_dev": true,
   "routes": [
     { "pattern": "afnano.com", "custom_domain": true },
-    { "pattern": "admin.afnano.com", "custom_domain": true }
+    { "pattern": "admin.afnano.com", "custom_domain": true },
+    { "pattern": "social.afnano.com", "custom_domain": true }
   ],
   "d1_databases": [
     {

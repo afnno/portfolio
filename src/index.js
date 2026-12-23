@@ -1,6 +1,6 @@
 // Portfolio Worker: public site + admin API on one deployment.
 import { DEFAULT_DOC, mergeDefaults } from "./defaults.js";
-import { renderPublic, renderPost, renderError } from "./public.js";
+import { renderPublic, renderPost, renderError, renderSocial } from "./public.js";
 import { getGithub } from "./github.js";
 import {
   checkPassword, createSessionCookie, clearSessionCookie, getSession, csrfFor, checkCsrf,
@@ -17,19 +17,44 @@ export default {
     const url = new URL(request.url);
     const host = url.hostname;
     const isAdminHost = host.startsWith("admin.") || url.pathname === "/admin" || url.pathname.startsWith("/admin/") || url.pathname === "/preview";
+    // Enforce HTTPS everywhere.
+    if (url.protocol === "http:") {
+      url.protocol = "https:";
+      return Response.redirect(url.toString(), 301);
+    }
+    let res;
     try {
-      return await route(request, env, url, isAdminHost);
+      res = await route(request, env, url, isAdminHost);
     } catch (err) {
       console.error(err);
-      if (url.pathname.startsWith("/api/")) return json({ error: "Internal error" }, 500);
-      return errorResponse(env, 500);
+      res = url.pathname.startsWith("/api/")
+        ? json({ error: "Internal error" }, 500)
+        : await errorResponse(env, 500);
     }
+    // Security headers on every response.
+    const out = new Response(res.body, res);
+    out.headers.set("X-Content-Type-Options", "nosniff");
+    out.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    out.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    out.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    out.headers.set("Content-Security-Policy",
+      "default-src 'self'; " +
+      "script-src 'self' 'unsafe-inline'; " +
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+      "font-src https://fonts.gstatic.com; " +
+      "img-src 'self' data: blob:; " +
+      "connect-src 'self'; " +
+      "frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    );
+    if (isAdminHost) out.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+    return out;
   }
 };
 
 async function route(request, env, url, isAdminHost) {
   const path = url.pathname;
   const method = request.method;
+  const host = url.hostname;
 
   // ---------- images from KV ----------
   if (path.startsWith("/img/") && method === "GET") {
@@ -49,6 +74,9 @@ async function route(request, env, url, isAdminHost) {
 
   // ---------- admin UI ----------
   if (isAdminHost) {
+    if (path === "/robots.txt") {
+      return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain" } });
+    }
     if (path === "/preview" && method === "GET") {
       const session = await getSession(request, env);
       if (!session) return redirect("/");
@@ -62,6 +90,13 @@ async function route(request, env, url, isAdminHost) {
       });
     }
     return errorResponse(env, 404);
+  }
+
+  // ---------- social links page ----------
+  if (host.startsWith("social.")) {
+    if (method !== "GET") return errorResponse(env, 405);
+    const doc = await readDoc(env, "published");
+    return html(renderSocial(doc));
   }
 
   // ---------- public site ----------
